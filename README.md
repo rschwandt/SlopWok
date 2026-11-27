@@ -24,8 +24,14 @@ einen veganen High-Protein-Monatsplan; dessen 41 Gerichte sind als Startbiblioth
   Zahlen lassen sich danach noch ändern. Das gilt nur für die eigene Person, der Plan der anderen bleibt. Die eigene
   Portion vom warmen Gericht kann als Rest am nächsten Mittag stehen. Über „Extra eintragen“ geht dasselbe für
   Ungeplantes, wahlweise als Extra oder als noch freie Mahlzeit. Richtwerte: `shared/estimates.js`.
-- **Fortschritt:** Protein- und Kalorienziel pro Tag, Wochenübersicht, Serie. Sichtbar für niemanden, den Haushalt oder
-  alle – jede Person entscheidet selbst. Wer sichtbar ist, kann angestupst werden (In-App und per Push).
+- **Fortschritt:** Protein- und Kalorienziel pro Tag, Wochenübersicht, Serie. Sichtbar für niemanden, den Haushalt,
+  Haushalt und Freunde (Standard) oder alle – jede Person entscheidet selbst. Wer sichtbar ist, kann angestupst werden
+  (In-App und per Push) und bekommt für ein geschafftes Tagesziel ein High Five.
+- **Freunde:** Leute aus anderen Haushalten, gegenseitig per Anfrage oder über den persönlichen Freundes-Link (wer ihn
+  öffnet, auch nach einer neuen Anmeldung, ist sofort befreundet). Freunde sehen Fortschritt, Serie und Woki (ohne
+  Ziel-Zubehör), stehen in der Wochenrangliste und lassen sich zum warmen Gericht einladen. Bei einer Zusage isst der Gast
+  mit: Die Portion kocht und kauft der einladende Haushalt, die Kasse bleibt unberührt, beim Gast zählt das Essen für
+  den Fortschritt, und beim eigenen Abendessen an dem Tag wird der Gast ausgetragen.
 - **Woki als Begleiter:** Woki zeigt auf „Heute“, wie man in den letzten 7 Tagen gegessen hat: eingetragen, Proteinziel,
   Kalorien im Rahmen (neuere Tage zählen mehr). Fünf Stufen von „In Topform“ (sieht aus wie das eigene Ziel: Stirnband,
   Bizeps …) bis „Am Ende“ (raucht, Bierdose und Pommes, Rostflecken). Wer oft zu wenig isst, macht ihn dünn, wer oft zu viel isst, breit. Beim
@@ -91,6 +97,7 @@ public/            die Web-App (ES-Module, kein Framework)
 public/js/estimate.js Nährwerte schätzen (Anders gegessen, Extras)
 public/js/photo.js Fotos anzeigen, verkleinern, hochladen
 public/js/woki.js  Woki, das Maskottchen (SVG): drei feste Stimmungen (Quelle für die App-Icons) und wokiLive mit Verfassung
+public/js/invite.js Freunde zum warmen Gericht einladen
 public/js/wokiui.js Woki-Karte auf „Heute“, Blatt mit den letzten Tagen, Hüpfen und Zusammensacken
 tools/build-seed.mjs  erzeugt server/seed.json aus der ursprünglichen Einzelnutzer-App
 tools/build-icons.mjs erzeugt public/icons/ aus woki.js (braucht rsvg-convert)

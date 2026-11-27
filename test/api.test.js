@@ -189,14 +189,15 @@ test('splitCents verteilt Rundungsreste vollständig', () => {
   assert.deepEqual(Object.values(s).sort(), [333, 333, 334]);
 });
 
-test('Privatsphäre, Folgen und Anstupsen mit Push', async () => {
-  // Cleo ist nicht im Haushalt: Standard „Haushalt" macht Anna für sie unsichtbar
+test('Privatsphäre, Freunde und Anstupsen mit Push', async () => {
+  // Cleo ist nicht im Haushalt und nicht befreundet: Standard „Haushalt und Freunde" macht Anna für sie unsichtbar
   assert.equal((await cleo.get('/api/progress/' + A.user.id)).status, 403);
   assert.equal((await cleo.get('/api/users/search?q=ann')).users.length, 0);
   assert.equal((await cleo.post('/api/nudge', { userId: A.user.id })).status, 403);
   await anna.patch('/api/me', { settings: { share: 'all' } });
   assert.equal((await cleo.get('/api/users/search?q=ann')).users[0].name, 'anna');
-  assert.equal((await cleo.post('/api/follows', { userId: A.user.id })).status, 200);
+  assert.equal((await cleo.post('/api/friends', { userId: A.user.id })).friend, 'sent');
+  assert.equal((await anna.post('/api/friends/' + C.user.id + '/accept')).friend, 'friends');
   assert.equal((await cleo.get('/api/people')).friends[0].streak, 1);
   assert.equal((await cleo.get('/api/progress/' + A.user.id + '?days=7')).days.length, 7);
 
@@ -226,7 +227,7 @@ test('Privatsphäre, Folgen und Anstupsen mit Push', async () => {
 
   // Wieder privat: Cleo sieht nichts mehr, Ben (gleicher Haushalt) auch nicht
   await anna.patch('/api/me', { settings: { share: 'none' } });
-  assert.equal((await cleo.get('/api/people')).friends.length, 0);
+  assert.equal((await cleo.get('/api/people')).friends[0].visible, false); // befreundet bleibt, sehen nicht
   assert.equal((await ben.get('/api/people')).household.find(x => x.id === A.user.id).visible, false);
   await anna.patch('/api/me', { settings: { share: 'household', nudge: false } });
   assert.equal((await ben.get('/api/people')).household.find(x => x.id === A.user.id).canNudge, false);
@@ -602,4 +603,152 @@ test('Woki-Erinnerung: ab der Uhrzeit, höchstens einmal am Tag, nur mit etwas z
   // Am nächsten Tag zu spät (mehr als drei Stunden nach der Uhrzeit): nichts nachholen
   const late = new Date(at(23, 30).getTime() + 86400000);
   assert.equal(mine(await server.remind(late)).length, 0);
+});
+
+test('Freunde: Anfrage, Freundes-Link, Sichtbarkeit „Haushalt und Freunde“, Suche', async () => {
+  const fa = client(), fb = client(), fc = client();
+  const FA = await fa.post('/api/register', { name: 'freundin_a', display: 'Fia', password: 'geheim-geheim' });
+  const FB = await fb.post('/api/register', { name: 'freund_b', display: 'Fred', password: 'geheim-geheim' });
+  const FC = await fc.post('/api/register', { name: 'freund_c', display: 'Finn', password: 'geheim-geheim' });
+  assert.equal(FA.user.settings.share, 'friends');
+  // Nicht befreundet: nichts zu sehen, Teilsuche findet niemanden, der genaue Name schon
+  assert.equal((await fb.get('/api/progress/' + FA.user.id)).status, 403);
+  assert.equal((await fb.get('/api/users/search?q=freundin')).users.length, 0);
+  assert.equal((await fb.get('/api/users/search?q=freundin_a')).users[0].friend, 'none');
+  // Anfrage: noch offen, also weiter unsichtbar
+  assert.equal((await fb.post('/api/friends', { userId: FA.user.id })).friend, 'sent');
+  assert.equal((await fb.get('/api/progress/' + FA.user.id)).status, 403);
+  const pa = await fa.get('/api/people');
+  assert.equal(pa.requests.incoming[0].id, FB.user.id);
+  assert.equal(pa.notifications[0].kind, 'friend');
+  // Gegenanfrage nimmt an
+  assert.equal((await fa.post('/api/friends', { userId: FB.user.id })).friend, 'friends');
+  assert.equal((await fb.get('/api/progress/' + FA.user.id)).days.length, 28);
+  const pb = await fb.get('/api/people');
+  assert.equal(pb.friends.length, 1);
+  assert.ok(pb.friends[0].woki && pb.friends[0].woki.goal === 'keep');
+  assert.deepEqual(pb.ranking.map(r => r.id).sort(), [FA.user.id, FB.user.id].sort());
+  // „Nur Haushalt“: Freunde sehen nichts mehr
+  await fa.patch('/api/me', { settings: { share: 'household' } });
+  assert.equal((await fb.get('/api/progress/' + FA.user.id)).status, 403);
+  assert.equal((await fb.get('/api/people')).ranking.length, 1);
+  await fa.patch('/api/me', { settings: { share: 'friends' } });
+  // Freundes-Link: sofort befreundet
+  const code = pa.friendCode;
+  assert.equal((await fc.get('/api/friends/code/' + code)).user.display, 'Fia');
+  assert.equal((await fc.post('/api/friends/code/' + code)).friend, 'friends');
+  assert.equal((await fa.get('/api/people')).friends.length, 2);
+  assert.equal((await fc.post('/api/friends/code/XXXXXXXX')).status, 404);
+  // Neuer Code: der alte gilt nicht mehr
+  const fresh = (await fa.post('/api/friends/code')).friendCode;
+  assert.notEqual(fresh, code);
+  assert.equal((await fc.get('/api/friends/code/' + code)).status, 404);
+  // Freundschaft beenden
+  await fc.del('/api/friends/' + FA.user.id);
+  assert.equal((await fc.get('/api/progress/' + FA.user.id)).status, 403);
+  assert.equal(FC.user.id > 0, true);
+});
+
+test('Zum Essen einladen: Gast isst mit, Gastgeber kauft ein, Kasse bleibt, Gast wird zu Hause ausgetragen', async () => {
+  const host = client(), mate = client(), guest = client(), gmate = client();
+  const H = await host.post('/api/register', { name: 'gastgeber', display: 'Hanna', password: 'geheim-geheim' });
+  const M = await mate.post('/api/register', { name: 'mitbewohner', display: 'Mo', password: 'geheim-geheim', invite: H.household.invite });
+  const G = await guest.post('/api/register', { name: 'gast', display: 'Gustav', password: 'geheim-geheim' });
+  const GM = await gmate.post('/api/register', { name: 'gast_wg', display: 'Greta', password: 'geheim-geheim', invite: G.household.invite });
+  await host.patch('/api/household', { settings: { shopDays: [0, 1, 2, 3, 4, 5, 6] } });
+  await guest.patch('/api/household', { settings: { shopDays: [0, 1, 2, 3, 4, 5, 6] } });
+  const dishes = (await host.get('/api/dishes')).dishes, dish = dishes.find(d => d.slot === 'dinner' && d.ingredients?.length !== 0) || dishes.find(d => d.slot === 'dinner');
+  const day = L.addDays(today, 2);
+  const meal = (await host.post('/api/meals', { date: day, slot: 'dinner', dishId: dish.id, eaters: [{ userId: H.user.id, portions: 1 }, { userId: M.user.id, portions: 1 }] })).meal;
+  // Beim Gast steht für den Tag schon das eigene Abendessen mit Greta
+  const home = (await guest.post('/api/meals', { date: day, slot: 'dinner', dishId: dish.id, eaters: [{ userId: G.user.id, portions: 1 }, { userId: GM.user.id, portions: 1 }] })).meal;
+
+  // Nur Freunde lassen sich einladen
+  assert.equal((await host.post(`/api/meals/${meal.id}/invite`, { userId: G.user.id })).status, 403);
+  await host.post('/api/friends', { userId: G.user.id });
+  await guest.post('/api/friends/' + H.user.id + '/accept');
+  const inv = await host.post(`/api/meals/${meal.id}/invite`, { userId: G.user.id });
+  assert.equal(inv.meal.guests[0].status, 'pending');
+  assert.equal(inv.meal.cook, 2); // offen: zählt noch nicht
+  assert.equal((await guest.get('/api/me')).invites, 1);
+  const gp = await guest.get('/api/people');
+  assert.equal(gp.invites[0].mealId, meal.id);
+  assert.equal(gp.invites[0].host, 'Hanna');
+  // Fremde können nicht für den Gast zusagen
+  assert.equal((await gmate.post(`/api/invites/${meal.id}/accept`)).status, 404);
+
+  // Zusagen
+  const acc = await guest.post(`/api/invites/${meal.id}/accept`);
+  assert.equal(acc.left, 1);
+  const hostMeal = (await host.get(`/api/meals?from=${day}&to=${day}`)).meals.find(m => m.id === meal.id);
+  assert.equal(hostMeal.cook, 3);
+  assert.equal(hostMeal.guests[0].display, 'Gustav');
+  assert.equal(hostMeal.eaters.length, 2); // Gast ist kein Mitesser im Haushalt
+  // Gast sieht das Essen als eigenes, ohne die anderen Esser
+  const gm = (await guest.get(`/api/meals?from=${day}&to=${day}`)).meals;
+  const there = gm.find(m => m.id === meal.id);
+  assert.equal(there.guestOf.name, 'Hanna');
+  assert.deepEqual(there.eaters.map(e => e.userId), [G.user.id]);
+  // … und ist beim eigenen Abendessen ausgetragen, Greta isst allein
+  const homeNow = gm.find(m => m.id === home.id);
+  assert.ok(!homeNow.eaters.some(e => e.userId === G.user.id));
+  const gretaHome = (await gmate.get(`/api/meals?from=${day}&to=${day}`)).meals.find(m => m.id === home.id);
+  assert.deepEqual(gretaHome.eaters.map(e => e.userId), [GM.user.id]);
+  // Gast darf das fremde Essen weder ändern noch löschen, abhaken erst am Tag
+  assert.equal((await guest.patch(`/api/meals/${meal.id}`, { eaters: [] })).status, 404);
+  assert.equal((await guest.del(`/api/meals/${meal.id}`)).status, 404);
+  assert.equal((await guest.post(`/api/invites/${meal.id}/eaten`, { eaten: true })).status, 400);
+
+  // Einkauf beim Gastgeber enthält die Gastportion; Kasse nach Verbrauch kennt den Gast nicht
+  const shop = await host.get('/api/shopping?date=' + day);
+  const ing = dish.ingredients && dish.ingredients[0];
+  if (ing) assert.ok(Math.abs(shop.items.find(i => i.name === ing.name).need - ing.amount * 3) < 0.05); // 3 Portionen
+  // Einkauf beim Gast enthält ihn nicht mehr
+  const gshop = await guest.get('/api/shopping?date=' + day);
+  if (ing) assert.ok(Math.abs(gshop.items.find(i => i.name === ing.name).need - ing.amount * 1) < 0.05);
+
+  // Verschieben: Gast muss neu zusagen
+  await host.patch(`/api/meals/${meal.id}`, { date: L.addDays(day, 1) });
+  const moved = (await host.get(`/api/meals?from=${L.addDays(day, 1)}&to=${L.addDays(day, 1)}`)).meals.find(m => m.id === meal.id);
+  assert.equal(moved.guests[0].status, 'pending');
+  assert.equal(moved.cook, 2);
+  assert.match((await guest.get('/api/people')).notifications[0].text, /verschoben/);
+  // Absagen
+  await guest.post(`/api/invites/${meal.id}/decline`);
+  assert.equal((await host.get(`/api/meals?from=${L.addDays(day, 1)}&to=${L.addDays(day, 1)}`)).meals.find(m => m.id === meal.id).guests.length, 0);
+
+  // Heute eingeladen, zugesagt, abgehakt: zählt im Fortschritt des Gasts
+  const t = (await host.post('/api/meals', { date: today, slot: 'dinner', dishId: dish.id, eaters: [{ userId: H.user.id, portions: 1 }] })).meal;
+  await host.post(`/api/meals/${t.id}/invite`, { userId: G.user.id });
+  await guest.post(`/api/invites/${t.id}/accept`);
+  const before = (await guest.get('/api/progress/' + G.user.id + '?days=7')).days.at(-1);
+  const r = await guest.post(`/api/invites/${t.id}/eaten`, { eaten: true, today });
+  assert.ok(r.woki);
+  const after = (await guest.get('/api/progress/' + G.user.id + '?days=7')).days.at(-1);
+  assert.equal(after.eaten, before.eaten + 1);
+  assert.ok(after.eatP > before.eatP);
+  // Gastgeber sagt das Essen ab: Gast wird benachrichtigt
+  await host.del(`/api/meals/${t.id}`);
+  assert.match((await guest.get('/api/people')).notifications[0].text, /abgesagt/);
+});
+
+test('High Five nur fürs geschaffte Tagesziel, einmal am Tag', async () => {
+  const x = client(), y = client();
+  const X = await x.post('/api/register', { name: 'hifi_x', display: 'Xenia', password: 'geheim-geheim' });
+  const Y = await y.post('/api/register', { name: 'hifi_y', display: 'Yusuf', password: 'geheim-geheim' });
+  await x.post('/api/friends', { userId: Y.user.id });
+  await y.post('/api/friends/' + X.user.id + '/accept');
+  assert.equal((await x.post('/api/highfive', { userId: Y.user.id })).status, 400);
+  await y.patch('/api/me', { settings: { pGoal: 20 } });
+  const dish = (await y.get('/api/dishes')).dishes.find(d => d.slot === 'dinner' && d.protein >= 20);
+  const m = (await y.post('/api/meals', { date: today, slot: 'dinner', dishId: dish.id, eaters: [{ userId: Y.user.id, portions: 1 }] })).meal;
+  await y.post(`/api/meals/${m.id}/eaten`, { eaten: true, today });
+  const card = (await x.get('/api/people')).friends[0];
+  assert.equal(card.canHighFive, true);
+  assert.equal(card.highFived, false);
+  assert.equal((await x.post('/api/highfive', { userId: Y.user.id })).ok, true);
+  await x.post('/api/highfive', { userId: Y.user.id });
+  const n = (await y.get('/api/people')).notifications.filter(k => k.kind === 'highfive');
+  assert.equal(n.length, 1);
+  assert.equal((await x.get('/api/people')).friends[0].highFived, true);
 });

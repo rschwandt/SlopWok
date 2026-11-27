@@ -5,6 +5,7 @@ import { SLOTS, SLOT_LABEL } from '/shared/dish.js';
 import { woki } from './woki.js';
 import { openEstimateSheet } from './estimate.js';
 import { setWoki, wokiHero, openWokiSheet } from './wokiui.js';
+import { canInvite, openGuestsSheet } from './invite.js';
 import { hasPhoto, thumbHtml, bannerHtml, addPhotoHtml, changePhoto, removePhoto, resetPhotoConfirm } from './photo.js';
 
 let meals = [], loaded = '';
@@ -21,20 +22,35 @@ function meter(cls, label, unit, plan, eaten, goal, sub) {
 }
 const ingList = (list, mult) => '<ul class="ing">' + list.map(i => '<li><span>' + esc(i.name) + '</span><span>' + fmtNice(i.amount * mult, i.unit) + '</span></li>').join('') + '</ul>';
 
+const GUEST_STATE = { pending: 'eingeladen', accepted: 'kommt' };
 function whoLine(m) {
-  if (solo()) return '';
+  const guests = m.guests && m.guests.length ? '<div class="who guests">' + ico.plate + '<span>Gäste: ' + m.guests.map(g => esc(g.display) + ' (' + GUEST_STATE[g.status] + ')').join(', ') + '</span></div>' : '';
+  if (solo()) return guests;
   const others = m.eaters.filter(e => e.userId !== myId());
   const parts = [];
   if (others.length) parts.push('mit ' + others.map(e => esc(memberName(e.userId))).join(', '));
   else parts.push('nur du');
   if (m.cookId && !m.leftoverOf) parts.push(m.cookId === myId() ? '<b>du kochst</b>' : esc(memberName(m.cookId)) + ' kocht');
-  return '<div class="who">' + m.eaters.map(e => avatar(members().find(x => x.id === e.userId) || {}, 'sm')).join('') + '<span>' + parts.join(' · ') + '</span></div>';
+  return '<div class="who">' + m.eaters.map(e => avatar(members().find(x => x.id === e.userId) || {}, 'sm')).join('') + '<span>' + parts.join(' · ') + '</span></div>' + guests;
+}
+
+// Bei Freunden eingeladen: Gericht und eigene Portion, abhaken und absagen. Ändern, tauschen, schätzen geht nur beim Gastgeber.
+function guestCard(m) {
+  const me = mine(m), d = m.dish, isOpen = !!open[m.id];
+  let body = '<div class="note">' + ico.plate + ' Eingeladen bei <b>' + esc(m.guestOf.name) + '</b>, ' + portions(me.portions) + '. Für dich wird dort gekocht und eingekauft.</div>';
+  if (d && isOpen) body += (d.steps.length ? '<ol class="steps">' + d.steps.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>' : '') + (d.tip ? '<div class="note">' + esc(d.tip) + '</div>' : '');
+  const actions = (d ? '<button class="linkbtn" data-act="recipe" data-id="' + m.id + '" aria-expanded="' + isOpen + '">' + ico.book + (isOpen ? 'Zubereitung ausblenden' : 'Zubereitung') + '</button>' : '') +
+    (me.eaten ? '' : '<button class="linkbtn" data-act="leaveInvite" data-id="' + m.id + '">Absagen</button>');
+  return '<article class="meal dinner guest' + (me.eaten ? ' done' : '') + '"><div class="meal-top">' + checkBtn(m) +
+    '<div><span class="eyebrow">' + SLOT_LABEL[m.slot] + ' · bei ' + esc(m.guestOf.name) + '</span><h3>' + esc(m.name) + '</h3>' + pills(mealP(m, me), mealK(m, me), 0) + '</div></div>' +
+    body + '<div class="actions">' + actions + '</div></article>';
 }
 // Abhaken geht erst am Tag selbst
 const checkBtn = m => m.date > todayISO()
   ? '<button class="check" role="checkbox" aria-checked="false" aria-disabled="true" disabled title="Abhaken geht erst am Tag selbst" aria-label="' + esc(m.name) + ': abhaken geht erst am Tag selbst">' + ico.tick + '</button>'
   : '<button class="check" role="checkbox" aria-checked="' + mine(m).eaten + '" aria-label="' + esc(m.name) + ' gegessen" data-act="eat" data-id="' + m.id + '">' + ico.tick + '</button>';
 function mealCard(m) {
+  if (m.guestOf) return guestCard(m);
   const me = mine(m), done = me.eaten, d = m.dish, isOpen = !!open[m.id], alt = me.actual, ahead = m.date > todayISO();
   let body = whoLine(m);
   if (alt) body += '<div class="note alt">' + ico.plate + '<span>Statt <b>' + esc(m.name) + '</b> ' + (ahead ? 'isst du anders, geschätzt. Für dich wird nichts gekocht und eingekauft.' : 'gegessen, geschätzt.') + (alt.kept ? ' Deine Portion steht morgen als Rest im Plan.' : '') + '</span></div>';
@@ -45,6 +61,7 @@ function mealCard(m) {
         // Eine an den Rest weitergegebene Portion zählt dort, nicht heute Abend
         const bits = m.eaters.filter(e => !e.actual).map(e => (e.userId === myId() ? 'du' : esc(memberName(e.userId))) + ' ' + fmtCount(e.portions));
         if (m.leftoverPortions) bits.push('Rest für morgen ' + fmtCount(m.leftoverPortions));
+        for (const g of m.guests || []) if (g.status === 'accepted') bits.push(esc(g.display) + ' ' + fmtCount(g.portions));
         body += '<div class="note"><b>Kochmenge ' + fmtCount(m.cook) + '× Rezept</b> (' + bits.join(', ') + '). Die Mengen unten sind schon hochgerechnet.</div>';
       }
       if (d.ingredients.length) body += ingList(d.ingredients, m.cook);
@@ -59,6 +76,7 @@ function mealCard(m) {
   if (d && !m.leftoverOf) actions += '<button class="linkbtn" data-act="recipe" data-id="' + m.id + '" aria-expanded="' + isOpen + '">' + ico.book + (isOpen ? 'Zubereitung ausblenden' : 'Zubereitung') + '</button>';
   if (m.auto && d && !m.leftoverOf) actions += '<button class="linkbtn" data-act="swapMeal" data-id="' + m.id + '">' + ico.swap + 'Tauschen</button>';
   if (d && !m.leftoverOf && isOpen) actions += addPhotoHtml(d);
+  if (canInvite(m)) actions += '<button class="linkbtn" data-act="guests" data-id="' + m.id + '">' + ico.plus + 'Freunde einladen</button>';
   if (!m.custom) actions += '<button class="linkbtn" data-act="otherMeal" data-id="' + m.id + '">' + ico.plate + (alt ? 'Schätzung ändern' : ahead ? 'Anders essen' : 'Anders gegessen') + '</button>';
   actions += '<button class="linkbtn" data-act="editMeal" data-id="' + m.id + '">' + ico.edit + 'Ändern</button>';
   return '<article class="meal' + (m.slot === 'dinner' ? ' dinner' : '') + (done ? ' done' : '') + (alt ? ' alt' : '') + '">' +
@@ -92,6 +110,7 @@ function render() {
   const planned = my.filter(m => m.slot !== 'extra');
   const late = isToday && loaded === date && !day.length && new Date().getHours() >= 20;
   if (isToday && S.me.woki) h += wokiHero(S.me.woki);
+  if (isToday && S.me.invites) h += '<button class="woki-card invite" data-act="nav" data-v="people">' + woki('happy') + '<div><h3>Du bist eingeladen!</h3><p>' + (S.me.invites === 1 ? 'Eine Einladung zum Essen wartet' : S.me.invites + ' Einladungen zum Essen warten') + ' auf deine Antwort.</p></div></button>';
   if (isToday && S.me.nudge) h += '<button class="woki-card nudge" data-act="nav" data-v="people">' + woki('nudge') + '<div><h3>Angestupst!</h3><p>' + esc(S.me.nudge.text) + '</p></div></button>';
   if (!S.me.woki && isToday && loaded === date && planned.length && planned.every(m => mine(m).eaten)) h += wokiCard('Satt und fertig', 'Alles gegessen, was für heute geplant war. Woki macht Feierabend.');
   else if (!S.me.woki && late) h += wokiCard('Feierabend', 'Für heute ist nichts mehr geplant. Woki ruht sich aus, morgen geht es weiter.');
@@ -265,7 +284,7 @@ const actions = {
     if (m.date > todayISO()) return toast('Abhaken geht erst am Tag selbst.', true);
     e.eaten = !e.eaten; S.render(); // sofort zeigen, Server bestätigt
     try {
-      const r = await post('/api/meals/' + m.id + '/eaten', { eaten: e.eaten });
+      const r = await post(m.guestOf ? '/api/invites/' + m.id + '/eaten' : '/api/meals/' + m.id + '/eaten', { eaten: e.eaten });
       setWoki(r.woki, { ate: e.eaten });
       put(r.meal);
     } catch (err) { e.eaten = !e.eaten; S.render(); throw err; }
@@ -288,6 +307,8 @@ const actions = {
   },
   addExtra: () => openExtraSheet(),
   woki: () => openWokiSheet(),
+  guests: el => openGuestsSheet(find(el.dataset.id), meal => put(meal)),
+  leaveInvite: async el => { await post('/api/invites/' + el.dataset.id + '/decline'); toast('Abgesagt. Plane dein Abendessen wieder selbst.'); await S.refresh(); },
   // Auswärts oder sonst anders essen: freier Eintrag mit geschätzten Werten, kommt nicht auf den Einkaufszettel
   eatOut: el => openEstimateSheet({ date: S.date, slots: [el.dataset.slot], out: true, done: () => S.refresh() }),
   otherMeal: el => openEstimateSheet({ meal: find(el.dataset.id), done: async meal => { put(meal); await S.refresh(); } })

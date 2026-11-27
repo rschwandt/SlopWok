@@ -11,7 +11,8 @@ const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 // mode: 'manual' = selbst planen, 'auto' = freie Mahlzeiten werden aus dem Fundus vorgeschlagen
 export const DEFAULT_USER = {
-  pGoal: 130, kGoal: 2800, portion: 1, share: 'household', nudge: true,
+  // share: wer den Fortschritt sieht: 'none', 'household', 'friends' (Haushalt und Freunde), 'all'
+  pGoal: 130, kGoal: 2800, portion: 1, share: 'friends', nudge: true,
   mode: 'manual', autoSlots: ['breakfast', 'lunch', 'snack', 'dinner'], autoLeftover: true, profile: null,
   photos: false, // Fotos zu Gerichten gibt es nur für die, die sie unter Einstellungen › Optionen einschalten
   // Woki zeigt, wie man isst; remind: Uhrzeit der täglichen Erinnerung (null = aus), tz: Zeitzone des Geräts
@@ -35,7 +36,8 @@ export function loadMeals(db, where, params) {
     const m = {
       id: r.id, householdId: r.household_id, date: r.date, slot: r.slot, dishId: r.dish_id, cookId: r.cook_id, leftoverOf: r.leftover_of, auto: !!r.auto, swiped: !!r.swiped, pinned: !!r.pinned,
       name: dish ? dish.name : custom ? custom.name : '?', protein: dish ? dish.protein : custom ? custom.protein : 0,
-      kcal: dish ? dish.kcal : custom ? custom.kcal : 0, dish, custom: !!custom, eaters: [], leftoverPortions: 0
+      kcal: dish ? dish.kcal : custom ? custom.kcal : 0, dish, custom: !!custom, eaters: [], leftoverPortions: 0,
+      guests: [], guestPortions: 0 // eingeladene Freunde aus anderen Haushalten (meal_invites)
     };
     byId.set(m.id, m);
     return m;
@@ -48,9 +50,17 @@ export function loadMeals(db, where, params) {
   for (const r of db.all(`SELECT m.leftover_of AS src, SUM(e.portions) AS p FROM meals m JOIN meal_eaters e ON e.meal_id = m.id
                           WHERE m.leftover_of IN (${marks}) AND e.actual IS NULL GROUP BY m.leftover_of`, ...ids))
     byId.get(r.src).leftoverPortions = r.p || 0;
+  // Gäste, die zugesagt haben, essen mit: Ihre Portion kauft und kocht der Haushalt, der eingeladen hat.
+  // An der Kasse und am Fortschritt der Gastgeber ändern sie nichts.
+  for (const r of db.all(`SELECT i.meal_id, i.guest_id, i.portions, i.status, u.display FROM meal_invites i JOIN users u ON u.id = i.guest_id
+                          WHERE i.meal_id IN (${marks}) AND i.status != 'declined' ORDER BY i.created`, ...ids)) {
+    const m = byId.get(r.meal_id);
+    m.guests.push({ userId: r.guest_id, display: r.display, portions: r.portions, status: r.status });
+    if (r.status === 'accepted') m.guestPortions += r.portions;
+  }
   // Gekocht und eingekauft wird nur für die, die wirklich mitessen. Wer anders isst (auswärts, etwas anderes),
   // zählt nicht; eine an den Rest für morgen gegebene Portion zählt über leftoverPortions.
-  for (const m of meals) m.cook = m.leftoverOf ? 0 : m.eaters.reduce((a, e) => a + (e.actual ? 0 : e.portions), 0) + m.leftoverPortions;
+  for (const m of meals) m.cook = m.leftoverOf ? 0 : m.eaters.reduce((a, e) => a + (e.actual ? 0 : e.portions), 0) + m.leftoverPortions + m.guestPortions;
   return meals;
 }
 export const mealsInRange = (db, hhId, from, to) => loadMeals(db, 'm.household_id = ? AND m.date BETWEEN ? AND ?', [hhId, from, to]);
@@ -164,7 +174,10 @@ export function progress(db, user, from, to) {
   const days = {};
   for (let d = from; d <= to; d = addDays(d, 1)) days[d] = { date: d, planP: 0, planK: 0, eatP: 0, eatK: 0, meals: 0, eaten: 0 };
   const rows = db.all(`SELECT m.date, m.custom, d.data, e.portions, e.eaten, e.actual FROM meal_eaters e JOIN meals m ON m.id = e.meal_id
-                       LEFT JOIN dishes d ON d.id = m.dish_id WHERE e.user_id = ? AND m.date BETWEEN ? AND ?`, user.id, from, to);
+                       LEFT JOIN dishes d ON d.id = m.dish_id WHERE e.user_id = ? AND m.date BETWEEN ? AND ?
+                       UNION ALL
+                       SELECT m.date, m.custom, d.data, i.portions, i.eaten, NULL FROM meal_invites i JOIN meals m ON m.id = i.meal_id
+                       LEFT JOIN dishes d ON d.id = m.dish_id WHERE i.guest_id = ? AND i.status = 'accepted' AND m.date BETWEEN ? AND ?`, user.id, from, to, user.id, from, to);
   for (const r of rows) {
     // Stattdessen gegessen: die Schätzung gilt für die ganze Mahlzeit, unabhängig von den geplanten Portionen
     const act = r.actual ? JSON.parse(r.actual) : null;
@@ -179,6 +192,11 @@ export function progress(db, user, from, to) {
   }));
   return { pGoal: s.pGoal, kGoal: s.kGoal, days: list };
 }
+
+// Befreundet heißt: Anfrage angenommen (friendships speichert jedes Paar einmal, kleinere ID zuerst)
+export const pairOf = (x, y) => (x < y ? [x, y] : [y, x]);
+export const areFriends = (db, x, y) => !!db.get('SELECT 1 FROM friendships WHERE a_id = ? AND b_id = ? AND accepted IS NOT NULL', ...pairOf(x, y));
+export const friendIds = (db, id) => db.all('SELECT CASE WHEN a_id = ? THEN b_id ELSE a_id END AS id FROM friendships WHERE (a_id = ? OR b_id = ?) AND accepted IS NOT NULL', id, id, id).map(r => r.id);
 
 // Tage in Folge mit mindestens 80 % des Proteinziels. Der heutige Tag zählt mit, sobald er geschafft ist.
 export function streak(db, user, today) {
@@ -201,7 +219,7 @@ export function mergeAutoDinners(db, hhId, from) {
   let n = 0;
   for (const [keep, ...others] of byDate.values()) {
     for (const o of others) {
-      if (o.cook_id || db.get('SELECT 1 FROM meal_eaters WHERE meal_id = ? AND eaten = 1', o.id)) continue;
+      if (o.cook_id || db.get('SELECT 1 FROM meal_eaters WHERE meal_id = ? AND eaten = 1', o.id) || db.get('SELECT 1 FROM meal_invites WHERE meal_id = ?', o.id)) continue;
       for (const e of db.all('SELECT user_id, portions FROM meal_eaters WHERE meal_id = ?', o.id))
         db.run('INSERT OR IGNORE INTO meal_eaters (meal_id, user_id, portions) VALUES (?, ?, ?)', keep.id, e.user_id, e.portions);
       for (const kid of db.all('SELECT id FROM meals WHERE leftover_of = ?', o.id)) {

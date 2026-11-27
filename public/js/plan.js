@@ -38,10 +38,12 @@ function render() {
       : '<span class="muted">' + (without.length ? 'Ohne dich: ' + without.map(m => esc(shortName(m.name))).join(' · ') : 'Kein warmes Gericht geplant') + '</span>';
     const bits = [];
     for (const m of dinner) {
-      if (!solo()) {
+      if (m.guestOf) bits.push('bei ' + esc(m.guestOf.name));
+      else if (!solo()) {
         const who = m.eaters.length === members().length ? 'alle' : m.eaters.map(e => memberName(e.userId)).join(', ');
         bits.push(esc(who) + (m.cookId ? ' · ' + esc(memberName(m.cookId)) + (m.cookId === myId() ? ' kochst' : ' kocht') : ''));
       } else if (m.dish && m.dish.minutes) bits.push(m.dish.minutes + ' Min.');
+      if (m.guests && m.guests.length) bits.push('Gäste: ' + m.guests.map(g => esc(g.display)).join(', '));
     }
     if (dinner.some(m => m.swiped && !m.pinned)) bits.push(solo() ? 'geswipet' : 'Match');
     if (rest.length) bits.push(rest.map(m => SLOT_LABEL[m.slot] + ': ' + (m.leftoverOf ? 'Rest' : esc(shortName(m.name)))).join(' · '));

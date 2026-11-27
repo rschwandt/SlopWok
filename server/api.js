@@ -82,17 +82,20 @@ function moveUser(db, user, targetHhId, today) {
   }
 }
 
-const canSee = (viewer, target) => {
-  if (viewer.id === target.id) return true;
-  const share = L.userSettings(target).share;
-  return share === 'all' || (share === 'household' && viewer.household_id === target.household_id);
-};
-
 export function createApi(db, cfg = {}) {
   let vapid = db.kv.get('vapid');
   if (!vapid) db.kv.set('vapid', (vapid = generateVapidKeys()));
   const subject = cfg.vapidSubject || 'mailto:admin@example.com';
   const pushFetch = cfg.pushFetch || fetch;
+  // Darf viewer den Fortschritt von target sehen? Stufen: niemand, Haushalt, Haushalt und Freunde, alle.
+  const canSee = (viewer, target) => {
+    if (viewer.id === target.id) return true;
+    const share = L.userSettings(target).share;
+    if (share === 'all') return true;
+    if (share === 'none') return false;
+    if (viewer.household_id === target.household_id) return true;
+    return share === 'friends' && L.areFriends(db, viewer.id, target.id);
+  };
   const auto = makeAuto(db);
   const swipe = makeSwipe(db, auto);
 
@@ -162,6 +165,7 @@ export function createApi(db, cfg = {}) {
       // jüngster ungelesener Anstupser der letzten 24 Stunden, für Woki auf „Heute"
       nudge: db.get("SELECT text, created FROM notifications WHERE user_id = ? AND kind = 'nudge' AND read = 0 AND created > ? ORDER BY id DESC LIMIT 1", user.id, Date.now() - 864e5) || null,
       woki: wokiOf(user, today),
+      invites: openInvites(user.id, today || L.isoOf(Date.now())).length, // offene Einladungen zum Essen
       vapidKey: vapid.publicKey,
       template: db.kv.get('template')?.name || null
     };
@@ -226,7 +230,7 @@ export function createApi(db, cfg = {}) {
       if (n.pGoal != null) s.pGoal = Math.min(400, Math.max(20, Math.round(+n.pGoal) || s.pGoal));
       if (n.kGoal != null) s.kGoal = Math.min(8000, Math.max(800, Math.round(+n.kGoal) || s.kGoal));
       if (n.portion != null && +n.portion >= 0.5 && +n.portion <= 4) s.portion = Math.round(+n.portion * 4) / 4;
-      if (['none', 'household', 'all'].includes(n.share)) s.share = n.share;
+      if (['none', 'household', 'friends', 'all'].includes(n.share)) s.share = n.share;
       if (typeof n.nudge === 'boolean') s.nudge = n.nudge;
       if (['manual', 'auto'].includes(n.mode)) s.mode = n.mode;
       if (Array.isArray(n.autoSlots)) s.autoSlots = SLOTS.filter(x => n.autoSlots.includes(x));
@@ -245,7 +249,6 @@ export function createApi(db, cfg = {}) {
         };
       }
       db.run('UPDATE users SET settings = ? WHERE id = ?', JSON.stringify(s), c.user.id);
-      if (s.share !== 'all') db.run('DELETE FROM follows WHERE target_id = ? AND user_id NOT IN (SELECT id FROM users WHERE household_id = ?)', c.user.id, c.user.household_id);
     }
     if (b.password != null) {
       if (typeof b.password !== 'string' || b.password.length < 8 || b.password.length > 200) bad('Das neue Passwort braucht mindestens 8 Zeichen.');
@@ -425,7 +428,103 @@ export function createApi(db, cfg = {}) {
     const from = date(c.query.from), to = date(c.query.to);
     if (L.diffDays(from, to) < 0 || L.diffDays(from, to) > 62) bad('Zeitraum zu groß.');
     auto.fill(c, to);
-    return { meals: forViewer(c, L.mealsInRange(db, c.hh.id, from, to)) };
+    const own = forViewer(c, L.mealsInRange(db, c.hh.id, from, to));
+    return { meals: [...own, ...guestMeals(c, from, to)].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id) };
+  });
+
+  // ---------- Zum Essen einladen ----------
+  // Der Gast sieht die Mahlzeit der Gastgeber nur als seine eigene: Gericht, seine Portion, wer eingeladen hat.
+  // Wer sonst mitisst, Kochmenge und Fotos des fremden Haushalts bleiben dort.
+  function guestView(c, m, inv) {
+    const host = inv.by_id && db.get('SELECT display FROM users WHERE id = ?', inv.by_id);
+    return {
+      ...m, dish: m.dish ? { ...m.dish, photo: null } : null, eaters: [{ userId: c.user.id, portions: inv.portions, eaten: !!inv.eaten, actual: null }],
+      guests: [], guestPortions: 0, cookId: null, cook: 0, leftoverPortions: 0, auto: false, swiped: false, pinned: true,
+      guestOf: { name: host ? host.display : 'Freunde' }
+    };
+  }
+  function guestMeals(c, from, to) {
+    const inv = db.all(`SELECT i.* FROM meal_invites i JOIN meals m ON m.id = i.meal_id
+                        WHERE i.guest_id = ? AND i.status = 'accepted' AND m.date BETWEEN ? AND ? AND m.household_id != ?`, c.user.id, from, to, c.hh.id);
+    if (!inv.length) return [];
+    const byMeal = new Map(inv.map(i => [i.meal_id, i]));
+    return L.loadMeals(db, `m.id IN (${inv.map(() => '?').join(',')})`, [...byMeal.keys()]).map(m => guestView(c, m, byMeal.get(m.id)));
+  }
+  const dayText = d => ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][L.wdOf(d)] + ', ' + d.split('-').reverse().slice(0, 2).join('.') + '.';
+  const mealName = m => m.dish_id ? db.get('SELECT name FROM dishes WHERE id = ?', m.dish_id)?.name || 'Essen' : m.custom ? JSON.parse(m.custom).name : 'Essen';
+  // Gäste über eine Änderung oder Absage informieren
+  function tellGuests(m, text, statuses = ['pending', 'accepted']) {
+    for (const i of db.all(`SELECT guest_id FROM meal_invites WHERE meal_id = ? AND status IN (${statuses.map(() => '?').join(',')})`, m.id, ...statuses))
+      notify(i.guest_id, null, 'invite', text);
+  }
+  const MAX_GUESTS = 8;
+  route('POST', '/api/meals/:id/invite', c => {
+    const m = hhMeal(c, c.params.id);
+    if (m.slot !== 'dinner' || m.leftover_of) bad('Einladen geht nur zum warmen Gericht.');
+    if (m.date < c.today) bad('Dieses Essen ist schon vorbei.');
+    if (!db.get('SELECT 1 FROM meal_eaters WHERE meal_id = ? AND user_id = ?', m.id, c.user.id)) bad('Einladen kann nur, wer selbst mitisst.', 403);
+    const u = db.get('SELECT * FROM users WHERE id = ?', int(c.body.userId)) || bad('Nicht gefunden.', 404);
+    if (u.household_id === c.hh.id) bad('Mitbewohner trägst du direkt als Mitesser ein.');
+    if (!L.areFriends(db, c.user.id, u.id)) bad('Einladen kannst du nur Freunde.', 403);
+    const had = db.get('SELECT status FROM meal_invites WHERE meal_id = ? AND guest_id = ?', m.id, u.id);
+    if (had && had.status !== 'declined') return { meal: oneMeal(c, m.id) };
+    if (db.get("SELECT COUNT(*) AS n FROM meal_invites WHERE meal_id = ? AND status != 'declined'", m.id).n >= MAX_GUESTS) bad('Mehr Gäste passen nicht an den Tisch.');
+    db.tx(() => {
+      db.run(`INSERT INTO meal_invites (meal_id, guest_id, by_id, portions, status, eaten, created) VALUES (?, ?, ?, ?, 'pending', 0, ?)
+              ON CONFLICT (meal_id, guest_id) DO UPDATE SET status = 'pending', by_id = excluded.by_id, eaten = 0, created = excluded.created`,
+        m.id, u.id, c.user.id, L.userSettings(u).portion || 1, Date.now());
+      db.run('UPDATE meals SET pinned = 1 WHERE id = ?', m.id); // Swipen und Vorschläge fassen ein Essen mit Gästen nicht mehr an
+    });
+    notify(u.id, c.user.id, 'invite', c.user.display + ' lädt dich am ' + dayText(m.date) + ' zum Abendessen ein: ' + mealName(m) + '.', 'Einladung zum Essen');
+    return { meal: oneMeal(c, m.id) };
+  });
+  route('DELETE', '/api/meals/:id/invite/:guest', c => {
+    const m = hhMeal(c, c.params.id), g = int(c.params.guest);
+    const i = db.get("SELECT * FROM meal_invites WHERE meal_id = ? AND guest_id = ? AND status != 'declined'", m.id, g);
+    if (i) {
+      db.run('DELETE FROM meal_invites WHERE meal_id = ? AND guest_id = ?', m.id, g);
+      if (m.date >= c.today) notify(g, c.user.id, 'invite', c.user.display + ' hat die Einladung am ' + dayText(m.date) + ' zurückgezogen.');
+    }
+    return { meal: oneMeal(c, m.id) };
+  });
+  const myInvite = (c, mealId) => db.get('SELECT i.*, m.date, m.household_id, m.dish_id, m.custom FROM meal_invites i JOIN meals m ON m.id = i.meal_id WHERE i.meal_id = ? AND i.guest_id = ?', int(mealId), c.user.id) || bad('Einladung nicht gefunden.', 404);
+  // Zusagen: Beim eigenen warmen Gericht an dem Tag wird man ausgetragen (sonst kauft der eigene Haushalt umsonst ein)
+  route('POST', '/api/invites/:id/accept', c => {
+    const i = myInvite(c, c.params.id);
+    if (i.status !== 'pending') bad('Diese Einladung ist nicht mehr offen.');
+    if (i.date < c.today) bad('Dieses Essen ist schon vorbei.');
+    let left = 0;
+    db.tx(() => {
+      db.run("UPDATE meal_invites SET status = 'accepted' WHERE meal_id = ? AND guest_id = ?", i.meal_id, c.user.id);
+      for (const m of db.all(`SELECT m.* FROM meals m JOIN meal_eaters e ON e.meal_id = m.id WHERE m.household_id = ? AND m.date = ? AND m.slot = 'dinner'
+                              AND m.leftover_of IS NULL AND e.user_id = ? AND e.eaten = 0`, c.hh.id, i.date, c.user.id)) {
+        db.run('DELETE FROM meal_eaters WHERE meal_id = ? AND user_id = ?', m.id, c.user.id);
+        db.run('UPDATE meals SET cook_id = NULL WHERE id = ? AND cook_id = ?', m.id, c.user.id);
+        db.run('DELETE FROM meals WHERE id = ? AND id NOT IN (SELECT meal_id FROM meal_eaters)', m.id);
+        left++;
+      }
+      db.run("INSERT OR IGNORE INTO auto_skips (user_id, date, slot) VALUES (?, ?, 'dinner')", c.user.id, i.date);
+    });
+    if (i.by_id) notify(i.by_id, c.user.id, 'invite', c.user.display + ' kommt am ' + dayText(i.date) + ' zum Essen.', 'Zusage');
+    return { ok: true, left };
+  });
+  route('POST', '/api/invites/:id/decline', c => {
+    const i = myInvite(c, c.params.id);
+    if (i.eaten) bad('Schon gegessen. Hak es erst ab, wenn du doch nicht dort warst.');
+    db.tx(() => {
+      db.run("UPDATE meal_invites SET status = 'declined' WHERE meal_id = ? AND guest_id = ?", i.meal_id, c.user.id);
+      db.run("DELETE FROM auto_skips WHERE user_id = ? AND date = ? AND slot = 'dinner'", c.user.id, i.date);
+    });
+    if (i.by_id && i.status !== 'declined' && i.date >= c.today) notify(i.by_id, c.user.id, 'invite', c.user.display + ' kann am ' + dayText(i.date) + ' doch nicht zum Essen.', 'Absage');
+    return { ok: true };
+  });
+  route('POST', '/api/invites/:id/eaten', c => {
+    const i = myInvite(c, c.params.id);
+    if (i.status !== 'accepted') bad('Sag erst zu.');
+    if (c.body.eaten && i.date > c.today) bad('Abhaken geht erst an dem Tag, an dem du isst.');
+    db.run('UPDATE meal_invites SET eaten = ? WHERE meal_id = ? AND guest_id = ?', c.body.eaten ? 1 : 0, i.meal_id, c.user.id);
+    const m = L.loadMeals(db, 'm.id = ?', [i.meal_id])[0];
+    return { meal: guestView(c, m, { ...i, eaten: c.body.eaten ? 1 : 0 }), woki: wokiOf(c.user, c.today) };
   });
   route('POST', '/api/meals', c => {
     const b = c.body, d = date(b.date);
@@ -452,7 +551,8 @@ export function createApi(db, cfg = {}) {
     return { meal: oneMeal(c, id) };
   });
   route('PATCH', '/api/meals/:id', c => {
-    const m = hhMeal(c, c.params.id), b = c.body;
+    const m = hhMeal(c, c.params.id), b = c.body, before0 = { ...m };
+    const guests0 = db.all("SELECT guest_id FROM meal_invites WHERE meal_id = ? AND status != 'declined'", m.id);
     ownOnly(c, m);
     const slot = !m.leftover_of && b.slot != null && MEAL_SLOTS.includes(b.slot) ? b.slot : m.slot;
     const eaters = b.eaters ? eatersIn(c, b.eaters, true) : null;
@@ -496,11 +596,22 @@ export function createApi(db, cfg = {}) {
       if ('leftover' in b && slot === 'dinner' && !m.leftover_of && !m.custom) setLeftover(c, m, b.leftover ? eatersIn(c, b.leftover, true) : []);
       if (broke) swipe.replan(c.hh.id, c.today, c.user.id);
     });
+    // Gäste: anderer Tag = neu zusagen, kein warmes Gericht mehr = Einladung fällt weg
+    const now = db.get('SELECT * FROM meals WHERE id = ?', m.id);
+    if (!now) { if (before0.date >= c.today) for (const g of guests0) notify(g.guest_id, null, 'invite', c.user.display + ' hat das Essen am ' + dayText(before0.date) + ' abgesagt.'); }
+    else if (now.slot !== 'dinner') {
+      tellGuests(now, c.user.display + ' hat das Essen am ' + dayText(before0.date) + ' abgesagt.');
+      db.run('DELETE FROM meal_invites WHERE meal_id = ?', now.id);
+    } else if (now.date !== before0.date) {
+      tellGuests(now, c.user.display + ' hat das Essen vom ' + dayText(before0.date) + ' auf den ' + dayText(now.date) + ' verschoben. Sag bitte noch mal zu.');
+      db.run("UPDATE meal_invites SET status = 'pending', eaten = 0 WHERE meal_id = ? AND status = 'accepted'", now.id);
+    }
     return { meal: oneMeal(c, m.id) };
   });
   route('DELETE', '/api/meals/:id', c => {
     const m = hhMeal(c, c.params.id);
     ownOnly(c, m);
+    if (m.date >= c.today) tellGuests(m, c.user.display + ' hat das Essen am ' + dayText(m.date) + ' abgesagt.');
     db.tx(() => {
       swipe.spend(m, db.all('SELECT user_id FROM meal_eaters WHERE meal_id = ?', m.id).map(r => r.user_id));
       // Im Vorschlagsmodus soll ein entfernter Vorschlag nicht sofort wiederkommen
@@ -822,23 +933,61 @@ export function createApi(db, cfg = {}) {
 
   // ---------- Leute, Fortschritt, Anstupsen ----------
   const NUDGE_GAP = 3 * 3600 * 1000;
+  const mondayOf = d => L.addDays(d, -L.wdOf(d));
+  const hit = (d, pGoal) => d.eatP >= 0.8 * pGoal;
   function personCard(c, u) {
-    const visible = canSee(c.user, u);
-    const card = { ...publicUser(u), self: u.id === c.user.id, sameHousehold: u.household_id === c.user.household_id, visible };
+    const visible = canSee(c.user, u), self = u.id === c.user.id;
+    const card = { ...publicUser(u), self, sameHousehold: u.household_id === c.user.household_id, visible };
     if (!visible) return card;
     const pr = L.progress(db, u, L.addDays(c.today, -6), c.today);
     const t = pr.days[pr.days.length - 1];
     const last = db.get("SELECT MAX(created) AS t FROM notifications WHERE user_id = ? AND from_id = ? AND kind = 'nudge'", u.id, c.user.id).t || 0;
+    // Woki der anderen: Stufe und Form, aber ohne Ziel-Zubehör (das verriete z. B. „abnehmen“)
+    const w = wokiOf(u, c.today);
     return {
       ...card, pGoal: pr.pGoal, kGoal: pr.kGoal, today: t, streak: L.streak(db, u, c.today),
       week: pr.days.map(d => ({ date: d.date, hit: d.hit, pct: Math.min(1, d.eatP / pr.pGoal) })),
-      canNudge: !card.self && L.userSettings(u).nudge !== false, nudgeWait: Math.max(0, last + NUDGE_GAP - Date.now())
+      woki: w && { key: w.key, title: w.title, stage: w.stage, w: w.w, shape: w.shape, goal: self ? w.goal : 'keep' },
+      canNudge: !self && L.userSettings(u).nudge !== false, nudgeWait: Math.max(0, last + NUDGE_GAP - Date.now()),
+      highFived: !self && !!db.get('SELECT 1 FROM highfives WHERE from_id = ? AND to_id = ? AND date = ?', c.user.id, u.id, c.today),
+      canHighFive: !self && t.hit
     };
   }
-  route('GET', '/api/people', c => ({
-    household: c.members.map(u => personCard(c, u)),
-    friends: db.all('SELECT u.* FROM follows f JOIN users u ON u.id = f.target_id WHERE f.user_id = ? AND u.household_id != ? ORDER BY u.display COLLATE NOCASE', c.user.id, c.hh.id).map(u => personCard(c, u)),
-    notifications: db.all(`SELECT n.id, n.kind, n.text, n.read, n.created, n.from_id AS fromId FROM notifications n WHERE n.user_id = ? ORDER BY n.id DESC LIMIT 20`, c.user.id).map(n => ({ ...n, read: !!n.read }))
+  // Wer hat diese Woche (ab Montag) die meisten Tage geschafft? Nur Leute, deren Fortschritt man sehen darf.
+  function ranking(c, people) {
+    const from = mondayOf(c.today);
+    return people.filter(u => canSee(c.user, u)).map(u => {
+      const pr = L.progress(db, u, from, c.today);
+      return { id: u.id, display: u.display, self: u.id === c.user.id, hits: pr.days.filter(d => hit(d, pr.pGoal)).length, days: pr.days.length, streak: L.streak(db, u, c.today) };
+    }).sort((a, b) => b.hits - a.hits || b.streak - a.streak || a.display.localeCompare(b.display, 'de'));
+  }
+  const friendCode = userId => {
+    let r = db.get('SELECT code FROM friend_codes WHERE user_id = ?', userId);
+    if (!r) { db.run('INSERT INTO friend_codes (user_id, code) VALUES (?, ?)', userId, inviteCode()); r = db.get('SELECT code FROM friend_codes WHERE user_id = ?', userId); }
+    return r.code;
+  };
+  // Offene Einladungen zum Essen an diese Person (ab heute)
+  const openInvites = (userId, today) => db.all(`SELECT i.meal_id AS mealId, i.portions, m.date, COALESCE(d.name, json_extract(m.custom, '$.name')) AS name, h.display AS host
+      FROM meal_invites i JOIN meals m ON m.id = i.meal_id LEFT JOIN dishes d ON d.id = m.dish_id LEFT JOIN users h ON h.id = i.by_id
+      WHERE i.guest_id = ? AND i.status = 'pending' AND m.date >= ? ORDER BY m.date`, userId, today);
+
+  route('GET', '/api/people', c => {
+    const friends = L.friendIds(db, c.user.id).map(id => db.get('SELECT * FROM users WHERE id = ?', id)).filter(u => u && u.household_id !== c.hh.id)
+      .sort((a, b) => a.display.localeCompare(b.display, 'de'));
+    const pend = db.all('SELECT * FROM friendships WHERE (a_id = ? OR b_id = ?) AND accepted IS NULL ORDER BY created DESC', c.user.id, c.user.id);
+    const other = f => publicUser(db.get('SELECT * FROM users WHERE id = ?', f.a_id === c.user.id ? f.b_id : f.a_id));
+    return {
+      household: c.members.map(u => personCard(c, u)),
+      friends: friends.map(u => personCard(c, u)),
+      requests: { incoming: pend.filter(f => f.from_id !== c.user.id).map(other), outgoing: pend.filter(f => f.from_id === c.user.id).map(other) },
+      invites: openInvites(c.user.id, c.today),
+      ranking: ranking(c, [...c.members, ...friends]),
+      friendCode: friendCode(c.user.id),
+      notifications: db.all(`SELECT n.id, n.kind, n.text, n.read, n.created, n.from_id AS fromId FROM notifications n WHERE n.user_id = ? ORDER BY n.id DESC LIMIT 20`, c.user.id).map(n => ({ ...n, read: !!n.read }))
+    };
+  });
+  route('GET', '/api/friends', c => ({
+    friends: L.friendIds(db, c.user.id).map(id => db.get('SELECT * FROM users WHERE id = ?', id)).filter(u => u && u.household_id !== c.hh.id).map(publicUser)
   }));
   route('GET', '/api/progress/:id', c => {
     const u = db.get('SELECT * FROM users WHERE id = ?', int(c.params.id)) || bad('Nicht gefunden.', 404);
@@ -846,27 +995,70 @@ export function createApi(db, cfg = {}) {
     const days = Math.min(90, Math.max(7, Math.round(+c.query.days) || 28));
     return { user: publicUser(u), streak: L.streak(db, u, c.today), ...L.progress(db, u, L.addDays(c.today, -(days - 1)), c.today) };
   });
+  // Suche: der genaue Benutzername findet jede Person (für Freundschaftsanfragen), Teile davon nur, wer „Alle“ gewählt hat
   route('GET', '/api/users/search', c => {
     const q = text(c.query.q, 24);
     if (q.length < 2) return { users: [] };
     const like = '%' + q.replace(/[\\%_]/g, x => '\\' + x) + '%';
-    const followed = new Set(db.all('SELECT target_id FROM follows WHERE user_id = ?', c.user.id).map(r => r.target_id));
+    const state = u => {
+      const f = db.get('SELECT * FROM friendships WHERE a_id = ? AND b_id = ?', ...L.pairOf(c.user.id, u.id));
+      return !f ? 'none' : f.accepted ? 'friends' : f.from_id === c.user.id ? 'sent' : 'received';
+    };
     return {
-      users: db.all(`SELECT * FROM users WHERE id != ? AND household_id != ? AND (name LIKE ? ESCAPE '\\' OR display LIKE ? ESCAPE '\\') LIMIT 40`, c.user.id, c.hh.id, like, like)
-        .filter(u => L.userSettings(u).share === 'all').slice(0, 10).map(u => ({ ...publicUser(u), followed: followed.has(u.id) }))
+      users: db.all(`SELECT * FROM users WHERE id != ? AND household_id != ? AND (name LIKE ? ESCAPE '\\' OR display LIKE ? ESCAPE '\\') LIMIT 60`, c.user.id, c.hh.id, like, like)
+        .filter(u => u.name === q.toLowerCase() || L.userSettings(u).share === 'all')
+        .sort((a, b) => (b.name === q.toLowerCase()) - (a.name === q.toLowerCase())).slice(0, 10).map(u => ({ ...publicUser(u), friend: state(u) }))
     };
   });
-  route('POST', '/api/follows', c => {
+
+  // ---------- Freunde ----------
+  const MAX_FRIENDS = 200, MAX_SENT = 30;
+  function befriend(c, u, direct) {
+    if (u.id === c.user.id) bad('Mit dir selbst bist du schon befreundet.');
+    if (u.household_id === c.hh.id) bad('Ihr wohnt schon im selben Haushalt.');
+    const [a, b] = L.pairOf(c.user.id, u.id), f = db.get('SELECT * FROM friendships WHERE a_id = ? AND b_id = ?', a, b);
+    if (f && f.accepted) return 'friends';
+    if (L.friendIds(db, c.user.id).length >= MAX_FRIENDS) bad('Du hast schon sehr viele Freunde.');
+    // Gegenanfrage oder Freundes-Link: sofort befreundet
+    if (direct || (f && f.from_id !== c.user.id)) {
+      if (f) db.run('UPDATE friendships SET accepted = ? WHERE a_id = ? AND b_id = ?', Date.now(), a, b);
+      else db.run('INSERT INTO friendships (a_id, b_id, from_id, accepted, created) VALUES (?, ?, ?, ?, ?)', a, b, c.user.id, Date.now(), Date.now());
+      notify(u.id, c.user.id, 'friend', c.user.display + ' und du seid jetzt befreundet.', 'Neue Freundschaft');
+      return 'friends';
+    }
+    if (f) return 'sent';
+    if (db.get('SELECT COUNT(*) AS n FROM friendships WHERE from_id = ? AND accepted IS NULL', c.user.id).n >= MAX_SENT) bad('Du hast schon viele offene Anfragen.');
+    db.run('INSERT INTO friendships (a_id, b_id, from_id, created) VALUES (?, ?, ?, ?)', a, b, c.user.id, Date.now());
+    notify(u.id, c.user.id, 'friend', c.user.display + ' möchte mit dir befreundet sein.', 'Freundschaftsanfrage');
+    return 'sent';
+  }
+  route('POST', '/api/friends', c => {
     const u = db.get('SELECT * FROM users WHERE id = ?', int(c.body.userId)) || bad('Nicht gefunden.', 404);
-    if (u.id === c.user.id || !canSee(c.user, u)) bad('Diese Person teilt ihren Fortschritt nicht.', 403);
-    if (db.get('SELECT COUNT(*) AS n FROM follows WHERE user_id = ?', c.user.id).n >= 100) bad('Du folgst schon sehr vielen Leuten.');
-    db.run('INSERT OR IGNORE INTO follows (user_id, target_id) VALUES (?, ?)', c.user.id, u.id);
+    return { friend: befriend(c, u, false) };
+  });
+  route('POST', '/api/friends/:id/accept', c => {
+    const f = db.get('SELECT * FROM friendships WHERE a_id = ? AND b_id = ?', ...L.pairOf(c.user.id, int(c.params.id)));
+    if (!f || f.from_id === c.user.id) bad('Keine offene Anfrage.', 404);
+    return { friend: befriend(c, db.get('SELECT * FROM users WHERE id = ?', f.from_id), true) };
+  });
+  // Anfrage ablehnen oder zurückziehen, Freundschaft beenden
+  route('DELETE', '/api/friends/:id', c => {
+    db.run('DELETE FROM friendships WHERE a_id = ? AND b_id = ?', ...L.pairOf(c.user.id, int(c.params.id)));
     return { ok: true };
   });
-  route('DELETE', '/api/follows/:id', c => {
-    db.run('DELETE FROM follows WHERE user_id = ? AND target_id = ?', c.user.id, int(c.params.id));
-    return { ok: true };
+  route('GET', '/api/friends/code/:code', c => {
+    const r = db.get('SELECT u.* FROM friend_codes f JOIN users u ON u.id = f.user_id WHERE f.code = ?', text(c.params.code, 16).toUpperCase()) || bad('Diesen Freundes-Link gibt es nicht (mehr).', 404);
+    return { user: publicUser(r), self: r.id === c.user.id, sameHousehold: r.household_id === c.hh.id, friends: L.areFriends(db, c.user.id, r.id) };
   });
+  route('POST', '/api/friends/code/:code', c => {
+    const u = db.get('SELECT u.* FROM friend_codes f JOIN users u ON u.id = f.user_id WHERE f.code = ?', text(c.params.code, 16).toUpperCase()) || bad('Diesen Freundes-Link gibt es nicht (mehr).', 404);
+    return { friend: befriend(c, u, true), user: publicUser(u) };
+  });
+  route('POST', '/api/friends/code', c => {
+    db.run('DELETE FROM friend_codes WHERE user_id = ?', c.user.id);
+    return { friendCode: friendCode(c.user.id) };
+  });
+
   route('POST', '/api/nudge', c => {
     const u = db.get('SELECT * FROM users WHERE id = ?', int(c.body.userId)) || bad('Nicht gefunden.', 404);
     if (u.id === c.user.id) bad('Dich selbst kannst du nicht anstupsen.');
@@ -879,6 +1071,16 @@ export function createApi(db, cfg = {}) {
       : 'stupst dich an: Schon gegessen? Trag deine Mahlzeiten ein!';
     notify(u.id, c.user.id, 'nudge', c.user.display + ' ' + msg, 'Anstupser von ' + c.user.display);
     return { ok: true, nudgeWait: NUDGE_GAP };
+  });
+  // High Five fürs geschaffte Tagesziel, einmal pro Person und Tag
+  route('POST', '/api/highfive', c => {
+    const u = db.get('SELECT * FROM users WHERE id = ?', int(c.body.userId)) || bad('Nicht gefunden.', 404);
+    if (u.id === c.user.id) bad('Ein High Five für dich selbst? Nett, aber nein.');
+    if (!canSee(c.user, u)) bad('Diese Person teilt ihren Fortschritt nicht.', 403);
+    if (!L.progress(db, u, c.today, c.today).days[0].hit) bad(u.display + ' hat das Tagesziel heute noch nicht geschafft.');
+    if (db.run('INSERT OR IGNORE INTO highfives (from_id, to_id, date) VALUES (?, ?, ?)', c.user.id, u.id, c.today).changes)
+      notify(u.id, c.user.id, 'highfive', c.user.display + ' gibt dir ein High Five: Tagesziel geschafft!', 'High Five von ' + c.user.display);
+    return { ok: true };
   });
   route('POST', '/api/notifications/read', c => {
     db.run('UPDATE notifications SET read = 1 WHERE user_id = ?', c.user.id);

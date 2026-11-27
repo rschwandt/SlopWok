@@ -58,11 +58,20 @@ This repo is **public on GitHub**. Server addresses, hostnames, passwords and de
 - **Woki companion** (`shared/woki-state.js`, issue #3): Woki mirrors the last 7 days (logged 20 %,
   protein 45 %, kcal within 85–115 % 35 %; older days decay). Today only counts if it raises the score. Days before
   signup count as neutral. Five stages, the lowest one smokes and has a beer can and fries. Width follows the kcal average (thin / wide). Top stage
-  shows the goal from the goal calculator. Woki's state is private: never show it to others (it would reveal the goal).
+  shows the goal from the goal calculator. Others who may see your progress also see Woki's stage and width, but never the goal accessory (it would reveal the goal).
   The daily reminder (`remind`, default 19:00 in the device's `tz`) is push-only, at most once a day, within 3 h of the
   time, and only when there is something to say. It is not stored under Neuigkeiten. Both can be switched off.
-- **Privacy:** progress visibility is nobody / household / everyone. Any route that returns other people's meals or
-  progress has to respect it.
+- **Privacy:** progress visibility is `none` / `household` / `friends` (household and friends, the default) / `all`
+  (`canSee` in `api.js`). Any route that returns other people's meals or progress has to respect it. Searching finds
+  anyone by exact username, partial matches only people with `all`.
+- **Friends** (`friendships`, one row per pair, `accepted` NULL = open request) are mutual and live in other
+  households. The friend link `#friend=CODE` befriends at once. Friends share no shopping and no money.
+- **Dinner invites** (`meal_invites`): only to an accepted friend, only for a warm dinner from today on that the inviter
+  eats. A guest is never a `meal_eaters` row of the host household. Accepted guests add their portion to the host's
+  `cook` (shopping) but not to the cost split. The guest sees the meal as their own (no other eaters, no photo), can tick
+  it off or cancel, and can't edit it. Accepting removes the guest from their own household's dinner that day (plus an
+  `auto_skips` row). Moving the dinner resets accepted invites to pending; deleting it notifies guests. Meals with
+  invites are pinned so swiping leaves them alone.
 
 ## Security checklist (lessons from earlier audits)
 - Static file serving: path traversal through encoded slashes (`/shared/..%2f…`) was once possible. Keep the

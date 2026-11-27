@@ -375,3 +375,25 @@ label.pick.busy { color: var(--muted); cursor: default; }
 .range-ticks { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); }
 .note.alt { display: flex; gap: 8px; align-items: flex-start; }
 .note.alt svg { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--primary-ink); }
+
+/* Leute: Rangliste, Einladungen, Woki der Freunde */
+.btn.sm { height: 36px; padding: 0 14px; font-size: 0.88rem; }
+.person-top .woki.mini { width: 58px; height: auto; margin: -6px -4px -6px -8px; }
+.rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.rank li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.rank li:last-child { border-bottom: 0; }
+.rank li.me { font-weight: 700; }
+.rank .pos { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); font-size: 0.82rem; font-weight: 700; flex: none; }
+.rank li:first-child .pos { background: var(--primary); color: var(--on-primary); }
+.rank .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rank b small { color: var(--muted); font-weight: 500; }
+.invite-card { border-color: var(--primary); }
+.woki-card.invite { background: var(--primary-soft); }
+.who.guests svg, .meal.guest .note svg { width: 16px; height: 16px; flex: none; vertical-align: -3px; color: var(--primary-ink); }
+.meal.guest { border-style: dashed; }
+.linkbtn.hi5 { color: var(--accent-ink); }
+.notif > svg { width: 22px; height: 22px; flex: none; align-self: center; color: var(--primary-ink); }
+.invite-row { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.invite-row:last-child { border-bottom: 0; }
+.invite-row .nm { font-family: var(--display); font-weight: 700; font-size: 1.05rem; overflow-wrap: anywhere; }
+.invite-row .why { font-size: 0.82rem; color: var(--muted); }

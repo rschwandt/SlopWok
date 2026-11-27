@@ -105,6 +105,28 @@ CREATE TABLE IF NOT EXISTS swipes (
   liked INTEGER NOT NULL, spent INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (user_id, week, dish_id)
 );
+-- Freundschaften über Haushalte hinweg. Jedes Paar einmal (a_id < b_id). from_id: wer angefragt hat;
+-- accepted NULL = Anfrage offen.
+CREATE TABLE IF NOT EXISTS friendships (
+  a_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, b_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  from_id INTEGER NOT NULL, accepted INTEGER, created INTEGER NOT NULL, PRIMARY KEY (a_id, b_id)
+);
+CREATE INDEX IF NOT EXISTS friendships_b ON friendships(b_id);
+-- Persönlicher Freundes-Link (#friend=CODE): wer ihn öffnet, ist sofort befreundet
+CREATE TABLE IF NOT EXISTS friend_codes (user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, code TEXT NOT NULL UNIQUE);
+-- Freunde zum warmen Gericht einladen. status: pending, accepted, declined. Der Gast ist kein Mitesser im
+-- Haushalt (meal_eaters), seine Portion zählt aber beim Kochen und Einkaufen der Gastgeber und in seinem Fortschritt.
+CREATE TABLE IF NOT EXISTS meal_invites (
+  meal_id INTEGER NOT NULL REFERENCES meals(id) ON DELETE CASCADE, guest_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  by_id INTEGER REFERENCES users(id) ON DELETE SET NULL, portions REAL NOT NULL DEFAULT 1, status TEXT NOT NULL DEFAULT 'pending',
+  eaten INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, PRIMARY KEY (meal_id, guest_id)
+);
+CREATE INDEX IF NOT EXISTS invites_guest ON meal_invites(guest_id);
+-- High Five für ein geschafftes Tagesziel, höchstens eins pro Person und Tag
+CREATE TABLE IF NOT EXISTS highfives (
+  from_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, to_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  date TEXT NOT NULL, PRIMARY KEY (from_id, to_id, date)
+);
 -- Tag der letzten Woki-Erinnerung je Person (in deren Zeitzone), damit pro Tag höchstens eine kommt
 CREATE TABLE IF NOT EXISTS woki_reminders (
   user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, date TEXT NOT NULL
@@ -145,6 +167,7 @@ export function openDb(file) {
   seed(api);
   splitSoloMeals(api);
   mergeDinnersOnce(api);
+  friendsOnce(api);
   return api;
 }
 
@@ -163,6 +186,24 @@ function mergeDinnersOnce(db) {
       WHERE m1.date >= ? AND m1.slot != 'dinner' AND m1.leftover_of IS NULL AND m2.leftover_of IS NULL AND e2.eaten = 0
         AND (SELECT COUNT(*) FROM meal_eaters x WHERE x.meal_id = m2.id) = 1)`, today);
     db.kv.set('mergeDinners', 1);
+  });
+}
+
+// Einmalig beim Umstieg von „Folgen“ auf Freundschaften: Aus jedem Folgen wird eine offene Anfrage, und wer
+// „Mein Haushalt“ eingestellt hatte, teilt jetzt mit Haushalt und Freunden (so entschieden, siehe Leute-Issue).
+function friendsOnce(db) {
+  if (db.kv.get('friends1')) return;
+  db.tx(() => {
+    for (const f of db.all('SELECT f.user_id, f.target_id FROM follows f JOIN users a ON a.id = f.user_id JOIN users b ON b.id = f.target_id WHERE a.household_id != b.household_id')) {
+      const [a, b] = f.user_id < f.target_id ? [f.user_id, f.target_id] : [f.target_id, f.user_id];
+      db.run('INSERT OR IGNORE INTO friendships (a_id, b_id, from_id, created) VALUES (?, ?, ?, ?)', a, b, f.user_id, Date.now());
+    }
+    db.run('DELETE FROM follows');
+    for (const u of db.all('SELECT id, settings FROM users')) {
+      const s = JSON.parse(u.settings || '{}');
+      if (s.share === 'household') db.run('UPDATE users SET settings = ? WHERE id = ?', JSON.stringify({ ...s, share: 'friends' }), u.id);
+    }
+    db.kv.set('friends1', 1);
   });
 }
 

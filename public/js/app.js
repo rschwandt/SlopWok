@@ -13,13 +13,14 @@ import { openGoalSheet, openModeSheet } from './goals.js';
 const VIEWS = { today, plan, swipe, shop, dishes, people, settings };
 const TABS = [['today', 'Heute', ico.t_today], ['plan', 'Plan', ico.t_plan], ['shop', 'Einkauf', ico.t_shop], ['dishes', 'Gerichte', ico.t_dishes], ['people', 'Leute', ico.t_people]];
 const main = document.getElementById('main');
-let authMode = 'login', authError = '', pendingJoin = '';
+let authMode = 'login', authError = '', pendingJoin = '', pendingFriend = '';
 
 // ---------- Anmeldung ----------
 function renderAuth() {
   const reg = authMode === 'register';
   return '<div class="auth">' + woki('happy', { label: 'Woki, der SlopWok-Wok' }) +
     '<div><h1>SlopWok</h1><p class="muted">Gemeinsam Essen planen, einkaufen und dranbleiben.</p></div>' +
+    (pendingFriend ? '<p class="hint">' + ico.info + '<span>Du hast einen Freundes-Link geöffnet. Nach der Anmeldung seid ihr befreundet. Einen Haushalt teilt ihr damit nicht.</span></p>' : '') +
     '<div class="seg-tabs"><button data-act="authMode" data-v="login" aria-pressed="' + !reg + '">Anmelden</button><button data-act="authMode" data-v="register" aria-pressed="' + reg + '">Neu hier</button></div>' +
     '<form class="card" data-form="auth" autocomplete="on">' +
     '<div class="field"><label for="a-name">Benutzername</label><input id="a-name" name="name" required minlength="3" maxlength="24" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username"></div>' +
@@ -68,15 +69,32 @@ async function enter(me, fresh) {
   await loadDishes().catch(fail);
   const h = location.hash.slice(1);
   S.go(VIEWS[h] ? h : 'today');
-  if (pendingJoin && pendingJoin !== me.household.invite) askJoin(pendingJoin);
+  if (pendingFriend) askFriend(pendingFriend);
+  else if (pendingJoin && pendingJoin !== me.household.invite) askJoin(pendingJoin);
   else if (fresh) openGoalSheet({ intro: 'Willkommen! Damit die App weiß, wie viel du am Tag brauchst, rechnen wir kurz deine Ziele aus.', onDone: openModeSheet });
-  pendingJoin = '';
+  pendingJoin = ''; pendingFriend = '';
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').then(syncPush).catch(() => {});
   // Zeitzone des Geräts melden, damit Wokis Erinnerung zur richtigen Uhrzeit kommt
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (tz && tz !== me.user.settings.tz) patch('/api/me', { settings: { tz } }).then(r => { if (S.me) S.me.user.settings.tz = r.user.settings.tz; }).catch(() => {});
   } catch {}
+}
+// Freundes-Link geöffnet: kurz bestätigen, dann seid ihr befreundet (kein gemeinsamer Haushalt)
+async function askFriend(code) {
+  let r;
+  try { r = await get('/api/friends/code/' + encodeURIComponent(code)); } catch (e) { return fail(e); }
+  if (r.self || r.friends || r.sameHousehold) return toast(r.self ? 'Das ist dein eigener Freundes-Link.' : r.friends ? 'Ihr seid schon befreundet.' : 'Ihr wohnt schon im selben Haushalt.');
+  openSheet({
+    title: 'Mit ' + r.user.display + ' befreunden?',
+    render: () => '<p>Ihr seht dann gegenseitig euren Fortschritt (sofern ihr ihn mit Freunden teilt), könnt euch anstupsen, High Fives geben und zum Essen einladen. Einkauf und Kasse bleiben getrennt.</p>' +
+      '<button class="btn wide" data-act="friendYes">Befreunden</button>',
+    actions: {
+      friendYes: async () => {
+        try { await post('/api/friends/code/' + encodeURIComponent(code)); closeSheet(); toast('Ihr seid jetzt befreundet'); S.go('people'); } catch (e) { fail(e); }
+      }
+    }
+  });
 }
 function askJoin(code) {
   openSheet({
@@ -173,6 +191,8 @@ document.addEventListener('visibilitychange', () => {
 (async () => {
   const join = location.hash.match(/^#join=([A-Za-z0-9]{4,16})$/);
   if (join) { pendingJoin = join[1].toUpperCase(); authMode = 'register'; history.replaceState(null, '', '#today'); }
+  const friend = location.hash.match(/^#friend=([A-Za-z0-9]{4,16})$/);
+  if (friend) { pendingFriend = friend[1].toUpperCase(); authMode = 'register'; history.replaceState(null, '', '#people'); }
   try { S.config = await get('/api/config'); } catch {}
   try { await enter(await get('/api/me')); }
   catch (e) { S.me = null; if (e.status !== 401) authError = e.message; S.render(); }

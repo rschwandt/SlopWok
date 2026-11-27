@@ -104,9 +104,10 @@ function render() {
 
   h += '<div class="card"><h2>Privatsphäre</h2><div class="field"><span class="lbl">Wer darf deinen Fortschritt sehen?</span>' + seg('share', s.share, [
     ['none', 'Niemand', 'Nur du siehst, was du gegessen und geschafft hast.'],
-    ['household', 'Mein Haushalt', 'Mitbewohner sehen Tagesstand, Wochenübersicht und Serie.'],
-    ['all', 'Alle', 'Zusätzlich können dich andere Nutzer über deinen Benutzernamen finden und dir folgen.']]) +
-    '<span class="note">Geteilt werden nur Zahlen: Protein, Kalorien, abgehakte Mahlzeiten und deine Serie. Gemeinsam geplante Mahlzeiten sieht dein Haushalt immer.</span></div>' +
+    ['household', 'Mein Haushalt', 'Nur Mitbewohner sehen Tagesstand, Wochenübersicht, Serie und Woki.'],
+    ['friends', 'Haushalt und Freunde', 'Mitbewohner und deine Freunde sehen deinen Fortschritt und können dir ein High Five geben.'],
+    ['all', 'Alle', 'Zusätzlich sehen dich alle, und andere finden dich schon über einen Teil deines Namens.']]) +
+    '<span class="note">Geteilt werden nur Zahlen: Protein, Kalorien, abgehakte Mahlzeiten, Serie und wie es Woki geht (ohne dein Ziel). Gemeinsam geplante Mahlzeiten sieht dein Haushalt immer.</span></div>' +
     '<div class="seg"><button data-act="nudge" aria-pressed="' + s.nudge + '"><b>Anstupsen erlauben</b><small>Wer deinen Fortschritt sehen darf, kann dir alle paar Stunden eine Erinnerung schicken.</small></button></div></div>';
 
   let p;
