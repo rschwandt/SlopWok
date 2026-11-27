@@ -69,9 +69,9 @@ async function enter(me, fresh) {
   await loadDishes().catch(fail);
   const h = location.hash.slice(1);
   S.go(VIEWS[h] ? h : 'today');
-  if (pendingFriend) askFriend(pendingFriend);
+  if (pendingFriend) askFriend(pendingFriend, fresh ? welcome : null);
   else if (pendingJoin && pendingJoin !== me.household.invite) askJoin(pendingJoin);
-  else if (fresh) openGoalSheet({ intro: 'Willkommen! Damit die App weiß, wie viel du am Tag brauchst, rechnen wir kurz deine Ziele aus.', onDone: openModeSheet });
+  else if (fresh) welcome();
   pendingJoin = ''; pendingFriend = '';
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').then(syncPush).catch(() => {});
   // Zeitzone des Geräts melden, damit Wokis Erinnerung zur richtigen Uhrzeit kommt
@@ -80,18 +80,24 @@ async function enter(me, fresh) {
     if (tz && tz !== me.user.settings.tz) patch('/api/me', { settings: { tz } }).then(r => { if (S.me) S.me.user.settings.tz = r.user.settings.tz; }).catch(() => {});
   } catch {}
 }
-// Freundes-Link geöffnet: kurz bestätigen, dann seid ihr befreundet (kein gemeinsamer Haushalt)
-async function askFriend(code) {
+// Neues Konto: Ziele ausrechnen, danach Vorschläge oder selbst planen
+const welcome = () => openGoalSheet({ intro: 'Willkommen! Damit die App weiß, wie viel du am Tag brauchst, rechnen wir kurz deine Ziele aus.', onDone: openModeSheet });
+// Freundes-Link geöffnet: kurz bestätigen, dann seid ihr befreundet (kein gemeinsamer Haushalt).
+// then: was danach kommt, bei einem neuen Konto die Begrüßung mit den Zielen.
+async function askFriend(code, then) {
   let r;
-  try { r = await get('/api/friends/code/' + encodeURIComponent(code)); } catch (e) { return fail(e); }
-  if (r.self || r.friends || r.sameHousehold) return toast(r.self ? 'Das ist dein eigener Freundes-Link.' : r.friends ? 'Ihr seid schon befreundet.' : 'Ihr wohnt schon im selben Haushalt.');
+  try { r = await get('/api/friends/code/' + encodeURIComponent(code)); } catch (e) { fail(e); return then && then(); }
+  if (r.self || r.friends || r.sameHousehold) {
+    toast(r.self ? 'Das ist dein eigener Freundes-Link.' : r.friends ? 'Ihr seid schon befreundet.' : 'Ihr wohnt schon im selben Haushalt.');
+    return then && then();
+  }
   openSheet({
     title: 'Mit ' + r.user.display + ' befreunden?',
     render: () => '<p>Ihr seht dann gegenseitig euren Fortschritt (sofern ihr ihn mit Freunden teilt), könnt euch anstupsen, High Fives geben und zum Essen einladen. Einkauf und Kasse bleiben getrennt.</p>' +
       '<button class="btn wide" data-act="friendYes">Befreunden</button>',
     actions: {
       friendYes: async () => {
-        try { await post('/api/friends/code/' + encodeURIComponent(code)); closeSheet(); toast('Ihr seid jetzt befreundet'); S.go('people'); } catch (e) { fail(e); }
+        try { await post('/api/friends/code/' + encodeURIComponent(code)); closeSheet(); toast('Ihr seid jetzt befreundet'); S.go('people'); if (then) then(); } catch (e) { fail(e); }
       }
     }
   });
