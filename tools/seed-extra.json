@@ -1,0 +1,317 @@
+[
+ {
+  "key": "x_maultaschen_pfanne", "name": "Maultaschen-Pfanne mit Spinat und Röstzwiebeln", "slot": "dinner", "minutes": 20, "protein": 57, "kcal": 830,
+  "tags": ["vegan", "Schwäbisch", "Schnell"],
+  "ingredients": [
+   {"name": "Vegane Maultaschen 2.0 (Bürger)", "amount": 300, "unit": "g", "category": "kuehl", "pack": {"size": 300, "label": "Pack 300 g"}},
+   {"name": "Blattspinat (TK)", "amount": 150, "unit": "g", "category": "tk", "pack": {"size": 450, "label": "Pack 450 g"}},
+   {"name": "Zwiebel", "amount": 1, "unit": "Stk", "category": "gemuese"},
+   {"name": "Soja-Cuisine", "amount": 50, "unit": "ml", "category": "kuehl", "pack": {"size": 200, "label": "Pack 200 ml"}}
+  ],
+  "basics": ["Rapsöl", "Muskat", "Salz", "Pfeffer"],
+  "steps": [
+   "Spinat auftauen lassen und gut ausdrücken.",
+   "Maultaschen schräg halbieren und in 1 EL Öl von beiden Seiten goldbraun braten, herausnehmen.",
+   "Zwiebel in Ringe schneiden und in derselben Pfanne kräftig braun rösten.",
+   "Spinat und Soja-Cuisine dazugeben, mit Muskat, Salz und Pfeffer abschmecken.",
+   "Maultaschen zurück in die Pfanne geben und kurz durchschwenken."
+  ],
+  "tip": "Eine Packung (300 g) hat allein 51 g Protein. Nur die vegane Sorte 2.0 nehmen, die anderen Maultaschen enthalten Fleisch oder Ei.",
+  "source": "https://www.rewe.de/shop/p/buerger-maultaschen-2-0-vegan-300g/7813400"
+ },
+ {
+  "key": "x_linsen_spaetzle", "name": "Linsen mit Spätzle und veganen Würstchen", "slot": "dinner", "minutes": 45, "protein": 48, "kcal": 940,
+  "tags": ["vegan", "Schwäbisch", "Klassiker"],
+  "ingredients": [
+   {"name": "Tellerlinsen", "amount": 80, "unit": "g", "category": "huelsen", "pack": {"size": 500, "label": "Pack 500 g"}},
+   {"name": "Spätzle ohne Ei (trocken)", "amount": 80, "unit": "g", "category": "trocken", "pack": {"size": 500, "label": "Pack 500 g"}},
+   {"name": "Vegane Würstchen", "amount": 100, "unit": "g", "category": "kuehl", "pack": {"size": 200, "label": "Pack 200 g (≈4 Stk)"}},
+   {"name": "Möhre", "amount": 1, "unit": "Stk", "category": "gemuese"},
+   {"name": "Zwiebel", "amount": 0.5, "unit": "Stk", "category": "gemuese"}
+  ],
+  "basics": ["Rapsöl", "Mehl", "Gemüsebrühe", "Lorbeer", "Essig", "Senf", "Salz", "Pfeffer"],
+  "steps": [
+   "Zwiebel und Möhre fein würfeln und in 1 EL Öl anschwitzen.",
+   "1 EL Mehl darüberstäuben und kurz mitrösten.",
+   "Linsen, 400 ml Brühe und ein Lorbeerblatt dazugeben und etwa 30 Minuten köcheln, bis die Linsen weich sind.",
+   "Spätzle nach Packung kochen.",
+   "Würstchen in den letzten 5 Minuten in den Linsen erwärmen.",
+   "Mit einem guten Schuss Essig, Senf, Salz und Pfeffer säuerlich abschmecken."
+  ],
+  "tip": "Beim Kauf auf „ohne Ei“ achten, die meisten Spätzle enthalten Ei. Die Linsen schmecken am nächsten Tag noch besser.",
+  "source": "https://cheapandcheerfulcooking.com/vegane-schwaebische-linsen"
+ },
+ {
+  "key": "x_linsen_koefte", "name": "Linsen-Lupinen-Köfte mit Bulgur und Kräuterjoghurt", "slot": "dinner", "minutes": 40, "protein": 45, "kcal": 830,
+  "tags": ["vegan", "Türkisch", "Lupine"],
+  "ingredients": [
+   {"name": "Rote Linsen", "amount": 60, "unit": "g", "category": "huelsen", "pack": {"size": 500, "label": "Pack 500 g"}},
+   {"name": "Bulgur", "amount": 50, "unit": "g", "category": "trocken", "pack": {"size": 500, "label": "Pack 500 g"}},
+   {"name": "Lupinenschrot", "amount": 30, "unit": "g", "category": "huelsen", "pack": {"size": 250, "label": "Pack 250 g"}},
+   {"name": "Soja-Skyr / -Joghurt", "amount": 150, "unit": "g", "category": "kuehl", "pack": {"size": 500, "label": "Becher 500 g"}},
+   {"name": "Zwiebel", "amount": 0.5, "unit": "Stk", "category": "gemuese"},
+   {"name": "Frühlingszwiebeln", "amount": 2, "unit": "Stange", "category": "gemuese", "pack": {"size": 6, "label": "Bund"}},
+   {"name": "Petersilie", "amount": 0.5, "unit": "Bund", "category": "gemuese"},
+   {"name": "Salatgurke", "amount": 0.5, "unit": "Stk", "category": "gemuese"},
+   {"name": "Tomate", "amount": 1, "unit": "Stk", "category": "gemuese"},
+   {"name": "Zitrone", "amount": 0.5, "unit": "Stk", "category": "gemuese"}
+  ],
+  "basics": ["Olivenöl", "Tomatenmark", "Kreuzkümmel", "Paprikapulver", "Chiliflocken", "Salz"],
+  "steps": [
+   "Linsen in 200 ml Wasser 15 Minuten weich köcheln, bis das Wasser aufgesogen ist. Topf vom Herd nehmen.",
+   "Bulgur und Lupinenschrot unterrühren, zugedeckt 15 Minuten quellen lassen.",
+   "Zwiebel fein würfeln und in 1 EL Olivenöl mit 1 EL Tomatenmark, Kreuzkümmel und Paprikapulver anrösten.",
+   "Alles mit gehackten Frühlingszwiebeln und der Hälfte der Petersilie verkneten, salzen und mit feuchten Händen längliche Köfte formen.",
+   "Joghurt mit übriger Petersilie, Zitronensaft und Salz verrühren. Gurke und Tomate als Salat dazu."
+  ],
+  "tip": "Mercimek Köftesi werden nicht gebraten, man isst sie kalt oder lauwarm, gern in Salatblätter gewickelt. Gut zum Mitnehmen. Lupinenschrot hat rund 40 g Protein pro 100 g.",
+  "source": "https://themediterraneandish.com/mercimek-koftesi-turkish-lentil-balls"
+ },
+ {
+  "key": "x_edamame_spaghetti", "name": "Edamame-Spaghetti mit Erbsen-Minz-Pesto und Räuchertofu", "slot": "dinner", "minutes": 20, "protein": 62, "kcal": 750,
+  "tags": ["vegan", "Italienisch", "Schnell"],
+  "ingredients": [
+   {"name": "Edamame-Spaghetti", "amount": 80, "unit": "g", "category": "trocken", "pack": {"size": 250, "label": "Pack 250 g"}},
+   {"name": "Erbsen (TK)", "amount": 120, "unit": "g", "category": "tk", "pack": {"size": 450, "label": "Beutel 450 g"}},
+   {"name": "Räuchertofu", "amount": 75, "unit": "g", "category": "kuehl", "pack": {"size": 200, "label": "Pack 200 g"}},
+   {"name": "Kürbiskerne", "amount": 20, "unit": "g", "category": "nuss", "pack": {"size": 200, "label": "Pack 200 g"}},
+   {"name": "Hefeflocken", "amount": 10, "unit": "g", "category": "trocken", "pack": {"size": 150, "label": "Dose 150 g"}},
+   {"name": "Minze", "amount": 0.5, "unit": "Bund", "category": "gemuese"},
+   {"name": "Zitrone", "amount": 0.5, "unit": "Stk", "category": "gemuese"},
+   {"name": "Knoblauch", "amount": 1, "unit": "Zehe", "category": "gemuese", "pack": {"size": 10, "label": "Knolle"}}
+  ],
+  "basics": ["Olivenöl", "Salz", "Pfeffer"],
+  "steps": [
+   "Edamame-Spaghetti nach Packung kochen (meist nur 4–6 Minuten). Die Erbsen in der letzten Minute mitgaren.",
+   "Räuchertofu fein würfeln und knusprig braten.",
+   "Ein Drittel der Erbsen mit Minze, Kürbiskernen, Hefeflocken, Knoblauch, Zitronensaft, 1 EL Olivenöl und etwas Kochwasser zu Pesto pürieren.",
+   "Nudeln und übrige Erbsen mit dem Pesto mischen, Tofu darüber, pfeffern."
+  ],
+  "tip": "Nudeln aus reinem Sojabohnenmehl haben je nach Marke 40–45 g Protein pro 100 g. Nicht zu lange kochen, sonst werden sie weich."
+ },
+ {
+  "key": "x_tofu_katsu", "name": "Tofu-Katsu-Curry mit Reis und Edamame", "slot": "dinner", "minutes": 40, "protein": 46, "kcal": 960,
+  "tags": ["vegan", "Japanisch"],
+  "ingredients": [
+   {"name": "Tofu natur", "amount": 200, "unit": "g", "category": "kuehl", "pack": {"size": 200, "label": "Pack 200 g"}},
+   {"name": "Paniermehl (Panko)", "amount": 25, "unit": "g", "category": "trocken", "pack": {"size": 200, "label": "Pack 200 g"}},
+   {"name": "Kichererbsenmehl", "amount": 20, "unit": "g", "category": "trocken", "pack": {"size": 500, "label": "Pack 500 g"}},
+   {"name": "Reis", "amount": 70, "unit": "g", "category": "trocken", "pack": {"size": 1000, "label": "Pack 1 kg"}},
+   {"name": "Edamame, geschält (TK)", "amount": 75, "unit": "g", "category": "tk", "pack": {"size": 500, "label": "Beutel 500 g"}, "store": "Asia-Laden"},
+   {"name": "Möhre", "amount": 1, "unit": "Stk", "category": "gemuese"},
+   {"name": "Zwiebel", "amount": 0.5, "unit": "Stk", "category": "gemuese"}
+  ],
+  "basics": ["Rapsöl", "Currypulver", "Mehl", "Sojasoße", "Ahornsirup", "Gemüsebrühe", "Salz"],
+  "steps": [
+   "Tofu in zwei dicke Scheiben schneiden, gut trockentupfen und salzen.",
+   "Kichererbsenmehl mit 3 EL Wasser zu einem dicken Teig rühren. Tofu darin wenden, dann rundum in Panko drücken.",
+   "Mit 1 EL Öl beträufeln und bei 220 °C etwa 20 Minuten im Ofen backen, einmal wenden.",
+   "Reis kochen. Zwiebel und Möhre würfeln, in Öl anschwitzen, 1 EL Mehl und 2 TL Currypulver kurz mitrösten.",
+   "Mit 250 ml Brühe ablöschen, 10 Minuten köcheln, mit Sojasoße und einem Spritzer Ahornsirup abschmecken. Edamame darin erwärmen.",
+   "Katsu in Streifen schneiden und mit Reis und Currysauce anrichten."
+  ],
+  "tip": "Aus dem Ofen wird der Tofu genauso knusprig wie frittiert, braucht aber viel weniger Öl."
+ },
+ {
+  "key": "x_seitan_gulasch", "name": "Seitan-Gulasch mit Paprika, Kartoffeln und Brot", "slot": "dinner", "minutes": 45, "protein": 49, "kcal": 770,
+  "tags": ["vegan", "Klassiker", "Zum Doppeltkochen"],
+  "ingredients": [
+   {"name": "Seitan", "amount": 150, "unit": "g", "category": "kuehl", "pack": {"size": 200, "label": "Pack 200 g"}},
+   {"name": "Paprika", "amount": 1, "unit": "Stk", "category": "gemuese"},
+   {"name": "Zwiebel", "amount": 1, "unit": "Stk", "category": "gemuese"},
+   {"name": "Gehackte Tomaten", "amount": 200, "unit": "g", "category": "dose", "pack": {"size": 400, "label": "Dose 400 g"}},
+   {"name": "Kartoffeln", "amount": 250, "unit": "g", "category": "gemuese", "pack": {"size": 1000, "label": "Netz 1 kg"}},
+   {"name": "Soja-Skyr / -Joghurt", "amount": 50, "unit": "g", "category": "kuehl", "pack": {"size": 500, "label": "Becher 500 g"}},
+   {"name": "Vollkornbrot", "amount": 1, "unit": "Scheibe", "category": "brot", "pack": {"size": 10, "label": "Laib 500 g ≈10 Scheiben"}}
+  ],
+  "basics": ["Rapsöl", "Tomatenmark", "Paprikapulver", "Rauchpaprika", "Kümmel", "Majoran", "Gemüsebrühe", "Salz", "Pfeffer"],
+  "steps": [
+   "Seitan in mundgerechte Stücke schneiden und in 1 EL Öl scharf anbraten, herausnehmen.",
+   "Zwiebel in Streifen schneiden und langsam braun schmoren, 1 EL Tomatenmark und reichlich Paprikapulver kurz mitrösten.",
+   "Paprika in Streifen, Kartoffeln gewürfelt, Tomaten und 200 ml Brühe dazugeben, mit Kümmel und Majoran 25 Minuten schmoren.",
+   "Seitan zurückgeben und 5 Minuten mitziehen lassen. Mit Rauchpaprika, Salz und Pfeffer abschmecken.",
+   "Mit einem Klecks Joghurt und Brot servieren."
+  ],
+  "tip": "Wie jedes Gulasch schmeckt es aufgewärmt besser. Gleich doppelt kochen."
+ },
+ {
+  "key": "x_kichererbsen_omelett", "name": "Kichererbsen-Omelett mit Pilzen und Spinat", "slot": "breakfast", "minutes": 20, "protein": 35, "kcal": 570,
+  "tags": ["vegan", "Herzhaft"],
+  "ingredients": [
+   {"name": "Kichererbsenmehl", "amount": 60, "unit": "g", "category": "trocken", "pack": {"size": 500, "label": "Pack 500 g"}},
+   {"name": "Seidentofu", "amount": 100, "unit": "g", "category": "kuehl", "pack": {"size": 400, "label": "Pack 400 g"}, "store": "Asia-Laden"},
+   {"name": "Sojamilch (mit Calcium)", "amount": 80, "unit": "ml", "category": "kuehl", "pack": {"size": 1000, "label": "Packung 1 l"}},
+   {"name": "Hefeflocken", "amount": 10, "unit": "g", "category": "trocken", "pack": {"size": 150, "label": "Dose 150 g"}},
+   {"name": "Champignons", "amount": 100, "unit": "g", "category": "gemuese", "pack": {"size": 250, "label": "Schale 250 g"}},
+   {"name": "Blattspinat (TK)", "amount": 75, "unit": "g", "category": "tk", "pack": {"size": 450, "label": "Pack 450 g"}},
+   {"name": "Vollkornbrot", "amount": 1, "unit": "Scheibe", "category": "brot", "pack": {"size": 10, "label": "Laib 500 g ≈10 Scheiben"}}
+  ],
+  "basics": ["Rapsöl", "Kurkuma", "Kala Namak", "Pfeffer"],
+  "steps": [
+   "Kichererbsenmehl, Seidentofu, Sojamilch, Hefeflocken, eine Prise Kurkuma und Kala Namak glatt pürieren. 5 Minuten ruhen lassen.",
+   "Pilze in Scheiben schneiden und mit dem Spinat in wenig Öl anbraten, aus der Pfanne nehmen.",
+   "Etwas Öl in die Pfanne geben, Teig einfüllen und bei mittlerer Hitze zugedeckt 5 Minuten stocken lassen.",
+   "Gemüse auf eine Hälfte geben, zuklappen und mit Brot servieren."
+  ],
+  "tip": "Kala Namak (Schwarzsalz) bringt den Ei-Geschmack. Nicht zu früh wenden, der Teig braucht Zeit zum Stocken.",
+  "source": "https://www.kuechengoetter.de/rezepte/download/Veganes-Kichererbsen-Omelett-94236.pdf"
+ },
+ {
+  "key": "x_protein_pancakes", "name": "Protein-Pancakes mit Beeren und Soja-Skyr", "slot": "breakfast", "minutes": 20, "protein": 39, "kcal": 650,
+  "tags": ["vegan", "Süß"],
+  "ingredients": [
+   {"name": "Haferflocken", "amount": 60, "unit": "g", "category": "trocken", "pack": {"size": 500, "label": "Pack 500 g"}},
+   {"name": "Proteinpulver (Soja/Erbse)", "amount": 25, "unit": "g", "category": "trocken", "pack": {"size": 500, "label": "Dose 500 g"}},
+   {"name": "Sojamilch (mit Calcium)", "amount": 200, "unit": "ml", "category": "kuehl", "pack": {"size": 1000, "label": "Packung 1 l"}},
+   {"name": "Banane", "amount": 0.5, "unit": "Stk", "category": "gemuese"},
+   {"name": "Beerenmischung (TK)", "amount": 80, "unit": "g", "category": "tk", "pack": {"size": 300, "label": "Beutel 300 g"}},
+   {"name": "Soja-Skyr / -Joghurt", "amount": 100, "unit": "g", "category": "kuehl", "pack": {"size": 500, "label": "Becher 500 g"}}
+  ],
+  "basics": ["Backpulver", "Zimt", "Ahornsirup", "Rapsöl"],
+  "steps": [
+   "Haferflocken fein mahlen, mit Proteinpulver, 1 TL Backpulver, Zimt, Banane und Sojamilch zu einem dicken Teig mixen. 5 Minuten quellen lassen.",
+   "In wenig Öl bei mittlerer Hitze kleine Pancakes ausbacken, wenden, sobald sich Bläschen zeigen.",
+   "Beeren in einem kleinen Topf warm werden lassen.",
+   "Pancakes mit Soja-Skyr, Beeren und einem Spritzer Ahornsirup servieren."
+  ],
+  "tip": "Geschmacksneutrales oder Vanille-Proteinpulver passt am besten. Der Teig hält sich abgedeckt einen Tag im Kühlschrank."
+ },
+ {
+  "key": "x_fruehstuecks_burrito", "name": "Frühstücks-Burrito mit Tofu-Rührei und schwarzen Bohnen", "slot": "breakfast", "minutes": 15, "protein": 28, "kcal": 550,
+  "tags": ["vegan", "Herzhaft", "Zum Mitnehmen"],
+  "ingredients": [
+   {"name": "Weizentortillas (groß)", "amount": 1, "unit": "Stk", "category": "brot", "pack": {"size": 6, "label": "Pack 6 Stk"}},
+   {"name": "Tofu natur", "amount": 125, "unit": "g", "category": "kuehl", "pack": {"size": 200, "label": "Pack 200 g"}},
+   {"name": "Schwarze Bohnen", "amount": 60, "unit": "g", "category": "dose", "pack": {"size": 250, "label": "Dose, 250 g abgetropft"}},
+   {"name": "Hefeflocken", "amount": 5, "unit": "g", "category": "trocken", "pack": {"size": 150, "label": "Dose 150 g"}},
+   {"name": "Avocado", "amount": 0.25, "unit": "Stk", "category": "gemuese"},
+   {"name": "Tomate", "amount": 0.5, "unit": "Stk", "category": "gemuese"}
+  ],
+  "basics": ["Rapsöl", "Kurkuma", "Kala Namak", "Kreuzkümmel", "Chiliflocken"],
+  "steps": [
+   "Tofu in die Pfanne bröseln und in wenig Öl mit Kurkuma, Kreuzkümmel und Hefeflocken braten, zum Schluss mit Kala Namak salzen.",
+   "Bohnen abspülen und kurz mit erwärmen.",
+   "Tortilla in der trockenen Pfanne kurz anwärmen.",
+   "Rührei, Bohnen, Tomatenwürfel und Avocado darauf verteilen, Seiten einschlagen und fest aufrollen."
+  ],
+  "tip": "In Alufolie gewickelt hält er warm und lässt sich unterwegs essen. Fertig gerollt auch einfrierbar."
+ },
+ {
+  "key": "x_maultaschen_suppe", "name": "Maultaschen-Suppe mit Edamame", "slot": "lunch", "minutes": 15, "protein": 34, "kcal": 430,
+  "tags": ["vegan", "Schwäbisch", "Schnell"],
+  "ingredients": [
+   {"name": "Vegane Maultaschen 2.0 (Bürger)", "amount": 150, "unit": "g", "category": "kuehl", "pack": {"size": 300, "label": "Pack 300 g"}},
+   {"name": "Edamame, geschält (TK)", "amount": 75, "unit": "g", "category": "tk", "pack": {"size": 500, "label": "Beutel 500 g"}, "store": "Asia-Laden"},
+   {"name": "Möhre", "amount": 1, "unit": "Stk", "category": "gemuese"},
+   {"name": "Frühlingszwiebeln", "amount": 1, "unit": "Stange", "category": "gemuese", "pack": {"size": 6, "label": "Bund"}}
+  ],
+  "basics": ["Gemüsebrühe", "Muskat", "Pfeffer"],
+  "steps": [
+   "400 ml Brühe aufkochen, Möhre in Scheiben darin 5 Minuten garen.",
+   "Edamame und Maultaschen dazugeben und bei schwacher Hitze 8 Minuten ziehen lassen, nicht sprudelnd kochen.",
+   "Mit Muskat und Pfeffer abschmecken, Frühlingszwiebeln in Ringen darüber."
+  ],
+  "tip": "Braucht eine halbe Packung. Die andere Hälfte wird am nächsten Tag zum Snack oder zur Maultaschen-Pfanne.",
+  "source": "https://www.rewe.de/rezepte/vegane-maultaschen/"
+ },
+ {
+  "key": "x_beluga_salat", "name": "Belugalinsen-Edamame-Salat mit Räuchertofu", "slot": "lunch", "minutes": 25, "protein": 40, "kcal": 590,
+  "tags": ["vegan", "Zum Mitnehmen", "Meal-Prep"],
+  "ingredients": [
+   {"name": "Belugalinsen", "amount": 60, "unit": "g", "category": "huelsen", "pack": {"size": 500, "label": "Pack 500 g"}},
+   {"name": "Edamame, geschält (TK)", "amount": 80, "unit": "g", "category": "tk", "pack": {"size": 500, "label": "Beutel 500 g"}, "store": "Asia-Laden"},
+   {"name": "Räuchertofu", "amount": 100, "unit": "g", "category": "kuehl", "pack": {"size": 200, "label": "Pack 200 g"}},
+   {"name": "Paprika", "amount": 0.5, "unit": "Stk", "category": "gemuese"},
+   {"name": "Salatgurke", "amount": 0.25, "unit": "Stk", "category": "gemuese"},
+   {"name": "Frühlingszwiebeln", "amount": 1, "unit": "Stange", "category": "gemuese", "pack": {"size": 6, "label": "Bund"}}
+  ],
+  "basics": ["Olivenöl", "Essig", "Senf", "Ahornsirup", "Salz", "Pfeffer"],
+  "steps": [
+   "Belugalinsen in Salzwasser 20 Minuten bissfest kochen, Edamame die letzten 3 Minuten mitgaren, abgießen und abkühlen lassen.",
+   "Räuchertofu, Paprika und Gurke würfeln, Frühlingszwiebeln in Ringe schneiden.",
+   "Aus 1 EL Olivenöl, 1 EL Essig, 1 TL Senf, etwas Ahornsirup, Salz und Pfeffer ein Dressing rühren und alles mischen."
+  ],
+  "tip": "Belugalinsen bleiben beim Kochen in Form und ziehen im Dressing gut durch. Hält sich drei Tage im Kühlschrank."
+ },
+ {
+  "key": "x_seitan_wrap", "name": "Seitan-Wrap mit Hummus und Rohkost", "slot": "lunch", "minutes": 10, "protein": 32, "kcal": 550,
+  "tags": ["vegan", "Schnell", "Zum Mitnehmen"],
+  "ingredients": [
+   {"name": "Weizentortillas (groß)", "amount": 1, "unit": "Stk", "category": "brot", "pack": {"size": 6, "label": "Pack 6 Stk"}},
+   {"name": "Seitan", "amount": 100, "unit": "g", "category": "kuehl", "pack": {"size": 200, "label": "Pack 200 g"}},
+   {"name": "Hummus", "amount": 50, "unit": "g", "category": "kuehl", "pack": {"size": 200, "label": "Becher 200 g"}},
+   {"name": "Möhre", "amount": 0.5, "unit": "Stk", "category": "gemuese"},
+   {"name": "Salatgurke", "amount": 0.25, "unit": "Stk", "category": "gemuese"},
+   {"name": "Tomate", "amount": 0.5, "unit": "Stk", "category": "gemuese"}
+  ],
+  "basics": ["Rapsöl", "Gyros-Gewürz", "Chiliflocken"],
+  "steps": [
+   "Seitan in dünne Streifen schneiden und mit Gyros-Gewürz in wenig Öl knusprig braten.",
+   "Möhre raspeln, Gurke und Tomate in Streifen schneiden.",
+   "Tortilla mit Hummus bestreichen, Seitan und Gemüse darauf, mit Chiliflocken würzen und fest einrollen."
+  ],
+  "tip": "Abends vorbereiten, in Folie wickeln und mittags kalt essen."
+ },
+ {
+  "key": "x_tempeh_sandwich", "name": "Tempeh-Sandwich mit Tomate und Hummus", "slot": "lunch", "minutes": 15, "protein": 29, "kcal": 610,
+  "tags": ["vegan", "Zum Mitnehmen"],
+  "ingredients": [
+   {"name": "Tempeh", "amount": 100, "unit": "g", "category": "kuehl", "pack": {"size": 200, "label": "Pack 200 g"}, "store": "Asia-Laden"},
+   {"name": "Vollkornbrot", "amount": 2, "unit": "Scheibe", "category": "brot", "pack": {"size": 10, "label": "Laib 500 g ≈10 Scheiben"}},
+   {"name": "Hummus", "amount": 30, "unit": "g", "category": "kuehl", "pack": {"size": 200, "label": "Becher 200 g"}},
+   {"name": "Tomate", "amount": 1, "unit": "Stk", "category": "gemuese"},
+   {"name": "Salatgurke", "amount": 0.25, "unit": "Stk", "category": "gemuese"}
+  ],
+  "basics": ["Sojasoße", "Ahornsirup", "Rauchpaprika", "Rapsöl", "Senf"],
+  "steps": [
+   "Tempeh in dünne Scheiben schneiden und 10 Minuten in 1 EL Sojasoße, 1 TL Ahornsirup und Rauchpaprika ziehen lassen.",
+   "In 1 EL Öl von beiden Seiten knusprig braten.",
+   "Brot toasten, mit Hummus und etwas Senf bestreichen, mit Tempeh, Tomate und Gurke belegen."
+  ],
+  "tip": "Rauchig gebratener Tempeh erinnert an Bacon. Die marinierten Scheiben halten sich drei Tage im Kühlschrank."
+ },
+ {
+  "key": "x_maultaschen_snack", "name": "Gebratene vegane Maultaschen mit Senf", "slot": "snack", "minutes": 10, "protein": 26, "kcal": 340,
+  "tags": ["vegan", "Schwäbisch", "Schnell"],
+  "ingredients": [
+   {"name": "Vegane Maultaschen 2.0 (Bürger)", "amount": 150, "unit": "g", "category": "kuehl", "pack": {"size": 300, "label": "Pack 300 g"}}
+  ],
+  "basics": ["Rapsöl", "Senf"],
+  "steps": [
+   "Maultaschen in Streifen schneiden und in 1 TL Öl knusprig braten.",
+   "Mit Senf zum Dippen essen."
+  ],
+  "tip": "Eine halbe Packung hat 26 g Protein. Die andere Hälfte passt in die Maultaschen-Suppe.",
+  "source": "https://www.rewe.de/shop/p/buerger-maultaschen-2-0-vegan-300g/7813400"
+ },
+ {
+  "key": "x_schoko_pudding", "name": "Schoko-Proteinpudding aus Seidentofu", "slot": "snack", "minutes": 5, "protein": 26, "kcal": 290,
+  "tags": ["vegan", "Süß"],
+  "ingredients": [
+   {"name": "Seidentofu", "amount": 200, "unit": "g", "category": "kuehl", "pack": {"size": 400, "label": "Pack 400 g"}, "store": "Asia-Laden"},
+   {"name": "Proteinpulver (Soja/Erbse)", "amount": 20, "unit": "g", "category": "trocken", "pack": {"size": 500, "label": "Dose 500 g"}}
+  ],
+  "basics": ["Kakaopulver", "Ahornsirup", "Salz"],
+  "steps": [
+   "Seidentofu, Proteinpulver, 1 EL Kakao, 1 EL Ahornsirup und eine Prise Salz glatt pürieren.",
+   "Mindestens 30 Minuten kalt stellen, dann wird er fest."
+  ],
+  "tip": "Mit Schoko-Proteinpulver braucht es weniger Kakao und Sirup."
+ },
+ {
+  "key": "x_extra_raeuchertofu", "name": "Halbe Packung Räuchertofu (100 g)", "slot": "snack", "minutes": 1, "protein": 15, "kcal": 150,
+  "tags": ["vegan", "Extra"],
+  "ingredients": [
+   {"name": "Räuchertofu", "amount": 100, "unit": "g", "category": "kuehl", "pack": {"size": 200, "label": "Pack 200 g"}}
+  ],
+  "basics": [], "steps": []
+ },
+ {
+  "key": "x_extra_hanf", "name": "2 EL Hanfsamen (20 g) über Müsli oder Salat", "slot": "snack", "minutes": 1, "protein": 6, "kcal": 115,
+  "tags": ["vegan", "Extra"],
+  "ingredients": [
+   {"name": "Hanfsamen, geschält", "amount": 20, "unit": "g", "category": "nuss", "pack": {"size": 250, "label": "Pack 250 g"}}
+  ],
+  "basics": [], "steps": []
+ }
+]

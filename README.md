@@ -1,7 +1,7 @@
 # SlopWok
 
 Essensplan, Einkauf und Kasse für mehrere Leute – als Web-App fürs Handy. Entstanden aus einer Einzelnutzer-App für
-einen veganen High-Protein-Monatsplan; dessen 41 Gerichte sind als Startbibliothek dabei.
+einen veganen High-Protein-Monatsplan; dessen 41 Gerichte sind als Startbibliothek dabei, dazu 17 weitere (`tools/seed-extra.json`).
 
 - **Haushalt:** Per Einladungscode beitreten. Gemeinsam gegessen wird nur das warme Gericht am Abend: wer isst wie viele
   Portionen mit, wer kocht, wer nimmt den Rest am nächsten Tag als Mittag. Frühstück, Mittag, Snack und Extras plant

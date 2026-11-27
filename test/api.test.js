@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import http from 'node:http';
 import { createServer } from '../server/index.js';
 import { openDb } from '../server/db.js';
@@ -67,7 +68,10 @@ test('Anfragen ohne JSON-Inhaltstyp oder von fremdem Ursprung werden abgelehnt',
 let dishes, chili, oats;
 test('Gerichte: mitgelieferte, eigene, Import, Rechte', async () => {
   dishes = (await anna.get('/api/dishes')).dishes;
-  assert.equal(dishes.length, 41);
+  const seed = JSON.parse(fs.readFileSync(new URL('../server/seed.json', import.meta.url), 'utf8'));
+  assert.equal(dishes.length, seed.dishes.length);
+  assert.ok(dishes.length >= 58);
+  assert.ok(dishes.every(d => d.tags.includes('vegan'))); // alles Mitgelieferte ist vegan
   chili = dishes.find(d => d.name.startsWith('Chili sin Carne'));
   oats = dishes.find(d => d.name === 'Overnight Oats');
   const own = await anna.post('/api/dishes', { name: 'Linsensalat', slot: 'Mittag', protein: '24,5', kcal: 500, ingredients: [{ name: 'Linsen', amount: 0.1, unit: 'kg', category: 'huelsen' }] });

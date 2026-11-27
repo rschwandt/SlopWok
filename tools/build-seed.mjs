@@ -1,5 +1,5 @@
-// Liest die Rezeptdaten aus der ursprünglichen Einzelnutzer-App (ernaehrungsplan-app/index.html)
-// und schreibt sie im Kochrunde-Gerichteformat nach server/seed.json.
+// Liest die Rezeptdaten aus der ursprünglichen Einzelnutzer-App (ernaehrungsplan-app/index.html), hängt die
+// weiteren Gerichte aus tools/seed-extra.json an und schreibt alles nach server/seed.json.
 // Aufruf: node tools/build-seed.mjs [pfad/zur/index.html]
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -39,6 +39,9 @@ for (const x of BOOST) dishes.push({
   key: x.id, name: x.n, slot: 'snack', minutes: 1, protein: x.p, kcal: x.k, tags: ['vegan', 'Extra'],
   ingredients: x.ing.map(ing), basics: [], steps: []
 });
+
+// Weitere Gerichte, die nicht aus der Einzelnutzer-App stammen (Format wie seed.json, mit stabilem key)
+for (const x of JSON.parse(fs.readFileSync(path.join(root, 'tools', 'seed-extra.json'), 'utf8'))) dishes.push(x);
 
 const basicInfo = {};
 for (const [n, b] of Object.entries(BASICS)) if (b.info || b.a) basicInfo[n] = { ...(b.info ? { info: b.info } : {}), ...(b.a ? { store: 'Asia-Laden' } : {}) };

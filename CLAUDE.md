@@ -18,7 +18,8 @@ This repo is **public on GitHub**. Server addresses, hostnames, passwords and de
 - `npm run dev`: same with `--watch`
 - `npm test`: `node --test test/`. Run it before every commit. Single file: `node --test test/swipe.test.js`
 - `node tools/build-icons.mjs`: regenerate `public/icons/` from `public/js/woki.js` (needs `rsvg-convert`)
-- `npm run seed`: rebuild `server/seed.json` (the 41 starter dishes)
+- `npm run seed`: rebuild `server/seed.json` (41 dishes from `../ernaehrungsplan-app/index.html` plus `tools/seed-extra.json`). Add new
+  starter dishes to `tools/seed-extra.json` with a stable `key`, never by editing `seed.json` by hand.
 
 ## Hard constraints
 - **Zero npm dependencies, no build step.** Node ≥ 22.13 with built-in `node:sqlite`. The frontend is plain ES modules.
