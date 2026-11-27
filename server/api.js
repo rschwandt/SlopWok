@@ -125,7 +125,8 @@ export function createApi(db, cfg = {}) {
     const s = L.userSettings(user);
     if (!s.woki && !force) return null;
     const pr = L.progress(db, user, L.addDays(today, -7), today);
-    return wokiState({ days: pr.days, pGoal: pr.pGoal, kGoal: pr.kGoal, goal: s.profile?.goal, since: L.isoOf(user.created), today });
+    // Tag der Anmeldung in der Zeitzone der Person, nicht in UTC (sonst zählt nach Mitternacht der Vortag als verpasst)
+    return wokiState({ days: pr.days, pGoal: pr.pGoal, kGoal: pr.kGoal, goal: s.profile?.goal, since: localNow(new Date(user.created), s.tz).date, today });
   }
   // Datum und Minute des Tages in der Zeitzone der Person (vom Gerät gemeldet, sonst die des Servers)
   function localNow(now, tz) {
